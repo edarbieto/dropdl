@@ -10,7 +10,7 @@ dropdl is meant to stay small: one window, few controls, few dependencies, and g
 
 - `master` always holds the latest reviewed code. Nobody pushes to it directly.
 - Work on a branch (`fix/…`, `feat/…`, `docs/…`) and open a pull request to `master`. The maintainer reviews and merges every pull request.
-- CI runs `cargo test` on Windows and macOS for each pull request; it must pass.
+- CI runs `cargo test` on Windows, macOS and Linux for each pull request; it must pass.
 - Keep a pull request to one topic, with commit messages that say what changed and why.
 
 ## Development

@@ -1,5 +1,5 @@
 ### dropdl ###
-# Build output and release artifacts (scripts/build-release.ps1, scripts/bundle-macos.sh)
+# Build output and release artifacts (scripts/build-release.ps1, scripts/bundle-macos.sh, scripts/build-linux.sh)
 /target
 /dist
 

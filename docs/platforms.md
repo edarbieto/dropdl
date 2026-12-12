@@ -1,16 +1,16 @@
 # Platforms
 
-> Status: Windows (x64) and macOS (Apple Silicon) are supported. macOS on Intel should work (its downloads are in the table) but is untested. Linux is planned.
+> Status: Windows (x64), macOS (Apple Silicon) and Linux (x86_64, glibc 2.35 or newer) are supported. macOS on Intel and Linux on arm64 should work (their downloads are in the table) but are untested, and have no release build.
 
 ## Approach: download the tools at runtime
 
 All tools publish standalone binaries, so every platform works the same way: dropdl downloads them into its data folder and keeps them up to date (see tooling.md).
 
-| Tool | Windows | macOS | Linux (planned) |
+| Tool | Windows | macOS | Linux |
 |---|---|---|---|
-| yt-dlp | `yt-dlp.exe` | `yt-dlp_macos.zip` (program folder, universal2) | `yt-dlp_linux`, `yt-dlp_linux_aarch64` |
-| deno | `deno-x86_64-pc-windows-msvc.zip` | `deno-aarch64-apple-darwin.zip` / `deno-x86_64-apple-darwin.zip` | `deno-x86_64-unknown-linux-gnu.zip`, `aarch64` |
-| ffmpeg, ffprobe | gyan.dev `ffmpeg-release-essentials.zip` (both in one zip) | martin-riedl.de `macos/{arm64,amd64}/release/{ffmpeg,ffprobe}.zip` (one zip each) | BtbN `linux64` / `linuxarm64` (static) |
+| yt-dlp | `yt-dlp.exe` | `yt-dlp_macos.zip` (program folder, universal2) | `yt-dlp_linux.zip` / `yt-dlp_linux_aarch64.zip` (program folder) |
+| deno | `deno-x86_64-pc-windows-msvc.zip` | `deno-aarch64-apple-darwin.zip` / `deno-x86_64-apple-darwin.zip` | `deno-x86_64-unknown-linux-gnu.zip` / `deno-aarch64-unknown-linux-gnu.zip` |
+| ffmpeg, ffprobe | gyan.dev `ffmpeg-release-essentials.zip` (both in one zip) | martin-riedl.de `macos/{arm64,amd64}/release/{ffmpeg,ffprobe}.zip` (one zip each) | martin-riedl.de `linux/{amd64,arm64}/release/{ffmpeg,ffprobe}.zip` (one zip each) |
 
 On a platform without downloads (`tools::sources` returns nothing), dropdl uses tools found on `PATH`.
 
@@ -20,17 +20,17 @@ Alternatives that were rejected:
 
 ## Per-platform differences
 
-| | Windows | macOS |
-|---|---|---|
-| Data folder | next to `dropdl.exe`, else `%LOCALAPPDATA%\dropdl` | next to the binary, except inside an `.app`: `~/Library/Application Support/dropdl` |
-| yt-dlp in `bin/` | `yt-dlp.exe` | `yt-dlp/yt-dlp_macos` + `yt-dlp/_internal/` |
-| Cancel | `taskkill /T /F` on the yt-dlp process tree | yt-dlp runs in its own process group (`process_group(0)`); `kill -KILL -<pgid>` |
-| Show in folder | `explorer /select,` | `open -R` |
-| Song preview | ffmpeg to WAV, then PowerShell's `Media.SoundPlayer` (untested) | `afplay` |
-| Update dropdl | renames the running exe to `.dropdl-old`, puts the new one in its place (untested) | `ditto` and `codesign --verify`, renames the `.app` to `.dropdl-old`, `open -n` |
-| CJK fallback fonts | `msyh.ttc`, `malgun.ttf` | `Hiragino Sans GB.ttc`, `AppleSDGothicNeo.ttc` |
-| Paste hint | Ctrl+V | ⌘V (egui maps both to `Event::Paste`) |
-| `tools::command()` | sets `CREATE_NO_WINDOW` | plain `Command` |
+| | Windows | macOS | Linux |
+|---|---|---|---|
+| Data folder | next to `dropdl.exe`, else `%LOCALAPPDATA%\dropdl` | next to the binary, except inside an `.app`: `~/Library/Application Support/dropdl` | next to the binary, else `~/.local/share/dropdl` |
+| yt-dlp in `bin/` | `yt-dlp.exe` | `yt-dlp/yt-dlp_macos` + `yt-dlp/_internal/` | `yt-dlp/yt-dlp_linux` + `yt-dlp/_internal/` |
+| Cancel | `taskkill /T /F` on the yt-dlp process tree | yt-dlp runs in its own process group (`process_group(0)`); `kill -KILL -<pgid>` | as on macOS |
+| Show in folder | `explorer /select,` | `open -R` | `xdg-open` on the folder (the file isn't selected) |
+| Song preview | ffmpeg to WAV, then PowerShell's `Media.SoundPlayer` (untested) | `afplay` | ffmpeg to WAV, then the first of `pw-play`, `paplay`, `aplay` on `PATH` |
+| Update dropdl | renames the running exe to `.dropdl-old`, puts the new one in its place (untested) | `ditto` and `codesign --verify`, renames the `.app` to `.dropdl-old`, `open -n` | as on Windows (untested) |
+| CJK fallback fonts | `msyh.ttc`, `malgun.ttf` | `Hiragino Sans GB.ttc`, `AppleSDGothicNeo.ttc` | `NotoSansCJK-Regular.ttc` in the Arch, Debian/Ubuntu or Fedora folder |
+| Paste hint | Ctrl+V | ⌘V (egui maps both to `Event::Paste`) | Ctrl+V |
+| `tools::command()` | sets `CREATE_NO_WINDOW` | plain `Command` | plain `Command` |
 
 ## Spike results (macOS)
 
@@ -43,12 +43,22 @@ Measured in October 2026 on Apple Silicon (macOS 27).
 - **Browser data is blocked (macOS 27):** listing `~/Library/Application Support/Firefox`, `Google/Chrome` or `Discord` fails with "Operation not permitted" for every other program, while other apps' folders stay readable. yt-dlp reports this as "could not find firefox cookies database". Granting **Full Disk Access** (to `dropdl.app`, or to the terminal for `cargo run`) lifts it: the cookie test then found the profile's cookies. Apps can't request Full Disk Access with a prompt; dropdl detects the error and links to the settings pane (see cookies.md).
 - **PATH:** apps started from Finder get a minimal `PATH` (`/usr/bin:/bin:/usr/sbin:/sbin`), so Homebrew's `/opt/homebrew/bin` and `/usr/local/bin` are searched explicitly.
 
+## Spike results (Linux)
+
+Measured in December 2026 on x86_64 (Arch Linux, glibc 2.43).
+
+- **ffmpeg (martin-riedl.de):** the same site as on macOS has Linux zips (`linux/amd64`, `linux/arm64`) with the same `redirect/latest/...` URL, so no `.tar.xz` support is needed (BtbN, the earlier plan, only ships `.tar.xz`). The build has libx264, AAC and libmp3lame, links only glibc and libstdc++, and needs glibc 2.35.
+- **yt-dlp single file vs. program folder:** `yt-dlp_linux` (onefile) took ~0.7 s for `--version` on every run, the program folder from `yt-dlp_linux.zip` ~0.3 s. dropdl runs yt-dlp once per album track, so it uses the folder, as on macOS. The aarch64 zip names its executable `yt-dlp_linux_aarch64`.
+- **dropdl itself:** the binary links only `libc`, `libm` and `libgcc_s`; winit and glow load X11, Wayland, EGL and GL at runtime. The folder picker goes through the XDG desktop portal (D-Bus), without GTK. The release binary is 11.4 MB.
+- **Previews:** `pw-play` and `paplay` don't play AAC, so the clip is converted to WAV first, as on Windows.
+- **CJK fonts:** `fc-match 'sans-serif:lang=zh'` returned a Latin font on this machine, so dropdl looks for Noto Sans CJK at fixed paths instead of asking fontconfig.
+
 ## Packaging
 
 | Platform | Artifact | Notes |
 |---|---|---|
 | Windows | `dropdl.exe` | `scripts/build-release.ps1` (see release.md) |
 | macOS (Apple Silicon) | `dropdl.app` in `dropdl-macos-arm64.zip` | `scripts/bundle-macos.sh`. Signed ad hoc (`codesign -s -`): without an Apple Developer ID and notarization, Gatekeeper blocks the first launch of a downloaded copy ("Open Anyway" in System Settings > Privacy & Security). Privacy permissions such as Full Disk Access are tied to the signature, which changes with every ad-hoc build: an updated app needs them again (confirmed October 2026: remove dropdl from the Full Disk Access list and add it again). A Developer ID signature would keep them. Intel builds later (or a universal binary via `lipo`). |
-| Linux (x86_64 first, planned) | AppImage + plain ELF in a `.tar.gz` | Build against an old glibc (Ubuntu 20.04 image or `cargo-zigbuild`). A static musl build isn't an option, because winit/glow load GL, X11 and Wayland libraries at runtime. Some distros need libfuse2 to run AppImages. |
+| Linux (x86_64) | `dropdl-linux-x64`, a single ELF binary | `scripts/build-linux.sh`, on the `ubuntu-22.04` runner: the binary needs the build machine's glibc (2.35) or newer, the same as the ffmpeg build. A static musl build isn't an option, because winit/glow load GL, X11 and Wayland libraries at runtime. Decided December 2026: no AppImage or `.tar.gz` for now. A bare binary updates itself like the Windows exe, needs no packaging tool and no libfuse2; what it lacks is a menu entry and an icon. |
 
-Release builds run on GitHub Actions (`.github/workflows/release.yml`): `windows-latest` and `macos-15` (arm64). Linux joins the matrix (`ubuntu-22.04`) once its tool downloads exist.
+Release builds run on GitHub Actions (`.github/workflows/release.yml`): `windows-latest`, `macos-15` (arm64) and `ubuntu-22.04` (x86_64).

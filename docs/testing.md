@@ -95,7 +95,7 @@ The Windows code can be type-checked from macOS with `cargo check --target x86_6
 
 Run it on every platform before a release (see ROADMAP, v0.3.0 release).
 
-Both platforms:
+All platforms:
 
 - [ ] Ctrl+V / ⌘V with a link (focus outside the text box) starts the download immediately.
 - [ ] Ctrl+V / ⌘V with non-link text puts it in the text box instead.
@@ -151,3 +151,13 @@ macOS:
 - [ ] Clicking a finished item reveals the file in Finder.
 - [ ] Without Full Disk Access, Connect Firefox shows the Full Disk Access message and **Open Privacy Settings** opens the pane; the Log shows "Operation not permitted". After adding `dropdl.app` and restarting, it connects.
 - [ ] After rebuilding with `scripts/bundle-macos.sh`, the Full Disk Access message appears again (the permission is tied to the ad-hoc signature); re-adding the app fixes it.
+
+Linux:
+
+- [ ] `scripts/build-linux.sh` passes the library check; the CI-built `dropdl-linux-x64` runs on a distribution with glibc 2.35 (Ubuntu 22.04) after `chmod +x`.
+- [ ] The window opens on Wayland and on X11 (e.g. `WAYLAND_DISPLAY= ./dropdl-linux-x64`), and Ctrl+V pastes in both.
+- [ ] In a read-only folder, tools go to `~/.local/share/dropdl/bin` (second Log line).
+- [ ] **Change…** opens the folder picker (XDG desktop portal).
+- [ ] Cancel stops the download (`pgrep -fl yt-dlp` shows nothing), and clicking a finished item opens its folder.
+- [ ] **⏵** plays a preview (PipeWire or PulseAudio), and a CJK title renders with Noto Sans CJK installed.
+- [ ] Connect Firefox connects with Firefox from the distribution's package (Snap and Flatpak Firefox: note what happens).

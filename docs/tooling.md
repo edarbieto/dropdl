@@ -29,13 +29,13 @@ The chosen folder is printed as the first line of the Log.
 
 Download sources per platform (`tools::sources`):
 
-| Tool | Windows | macOS |
-|---|---|---|
-| yt-dlp | `github.com/yt-dlp/yt-dlp` latest release, `yt-dlp.exe` | same release, `yt-dlp_macos.zip`, unpacked to `bin/yt-dlp/` (the single-file build takes ~10 s to start, see platforms.md) |
-| deno | `github.com/denoland/deno` latest release, `deno-x86_64-pc-windows-msvc.zip` | same release, `deno-aarch64-apple-darwin.zip` (`x86_64` on Intel) |
-| ffmpeg, ffprobe | [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) `ffmpeg-release-essentials.zip` (both in one zip, ~115 MB) | [martin-riedl.de](https://ffmpeg.martin-riedl.de) `redirect/latest/macos/arm64/release/ffmpeg.zip` and `ffprobe.zip` (`amd64` on Intel, ~28 MB each) |
+| Tool | Windows | macOS | Linux |
+|---|---|---|---|
+| yt-dlp | `github.com/yt-dlp/yt-dlp` latest release, `yt-dlp.exe` | same release, `yt-dlp_macos.zip`, unpacked to `bin/yt-dlp/` (the single-file build takes ~10 s to start, see platforms.md) | same release, `yt-dlp_linux.zip` (`yt-dlp_linux_aarch64.zip` on arm64), unpacked to `bin/yt-dlp/` |
+| deno | `github.com/denoland/deno` latest release, `deno-x86_64-pc-windows-msvc.zip` | same release, `deno-aarch64-apple-darwin.zip` (`x86_64` on Intel) | same release, `deno-x86_64-unknown-linux-gnu.zip` (`aarch64` on arm64) |
+| ffmpeg, ffprobe | [gyan.dev](https://www.gyan.dev/ffmpeg/builds/) `ffmpeg-release-essentials.zip` (both in one zip, ~115 MB) | [martin-riedl.de](https://ffmpeg.martin-riedl.de) `redirect/latest/macos/arm64/release/ffmpeg.zip` and `ffprobe.zip` (`amd64` on Intel, ~28 MB each) | martin-riedl.de `redirect/latest/linux/amd64/release/ffmpeg.zip` and `ffprobe.zip` (`arm64` on arm64, ~33 MB each) |
 
-All ffmpeg builds are release versions (e.g. 9.0.2), statically linked, GPL, with libx264 and libmp3lame. Until October 2026 Windows used BtbN's `master-latest` build, whose version (`N-12345-g…`) can't be compared with a release; such a copy no longer matches the latest version and is replaced by the gyan.dev build on the next check.
+All ffmpeg builds are release versions (e.g. 9.0.2), statically linked (the Linux build links glibc and libstdc++), GPL, with libx264 and libmp3lame. Until October 2026 Windows used BtbN's `master-latest` build, whose version (`N-12345-g…`) can't be compared with a release; such a copy no longer matches the latest version and is replaced by the gyan.dev build on the next check.
 
 ## Startup check (`tools::ensure_all`)
 
@@ -55,6 +55,6 @@ All ffmpeg builds are release versions (e.g. 9.0.2), statically linked, GPL, wit
 Download details:
 - Files are written to `*.part` and renamed when complete, so an interrupted download never leaves a broken tool.
 - From zip archives, only the needed executables are extracted (executable bit set on macOS/Linux), and the zip is deleted afterwards.
-- yt-dlp's macOS program folder is unpacked to `bin/yt-dlp.part/` with its permissions and symlinks, then swapped in place of `bin/yt-dlp/`. The old folder is only removed after the swap.
+- yt-dlp's program folder (macOS and Linux) is unpacked to `bin/yt-dlp.part/` with its permissions and symlinks, then swapped in place of `bin/yt-dlp/`. The old folder is only removed after the swap.
 
 **Check updates** in the toolbar re-runs the whole check. It is disabled while a download is running: Windows can't replace a running executable, and on every platform a tool shouldn't change under a running download.
