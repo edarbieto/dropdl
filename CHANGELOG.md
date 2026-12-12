@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.4.0 (unreleased)
+
+### Linux
+
+- dropdl runs on 64-bit Linux: `dropdl-linux-x64` is a single file for distributions with glibc 2.35 or later (Ubuntu 22.04 and newer). Make it executable and run it.
+- It downloads and updates its tools as on the other systems: yt-dlp, deno, and ffmpeg from martin-riedl.de.
+- Song previews play through PipeWire, PulseAudio or ALSA, and titles in Chinese, Japanese or Korean use Noto Sans CJK when it's installed.
+- Clicking a finished item opens its folder. **⬆ Update to …** works as on Windows.
+
 ## 0.3.1 (2026-11-01)
 
 ### Search

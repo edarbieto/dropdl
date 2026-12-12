@@ -79,7 +79,7 @@ Design: [docs/music-library.md](docs/music-library.md#search).
 - [ ] The first real update, from an installed v0.3.1 that Chrome downloaded (quarantined) to the next release
 - [ ] Windows: the search checks, the self-update, the release size and the rest of the open v0.3.0 Windows testing
 
-## v0.4: macOS and Linux (macOS done, Linux open)
+## v0.4: macOS and Linux
 
 Design: [docs/platforms.md](docs/platforms.md).
 
@@ -88,9 +88,12 @@ Design: [docs/platforms.md](docs/platforms.md).
 - [x] Process-group kill, reveal in Finder, fallback fonts, ⌘V hint
 - [x] Cookies from Firefox only (Chromium browsers can't be read reliably)
 - [x] macOS `.app` (Apple Silicon, ad-hoc signed): `scripts/bundle-macos.sh`
-- [ ] Linux: tool downloads (`.tar.xz` for BtbN), `xdg-open`, Noto CJK fonts, AppImage + ELF tarball
+- [x] Linux (x86_64): tool downloads (martin-riedl.de zips for ffmpeg, so no `.tar.xz`), yt-dlp as a program folder, previews through WAV, Noto CJK fonts, self-update; a single ELF binary built on `ubuntu-22.04` (no AppImage for now, see platforms.md)
+- [x] Linux: `cargo test` and all e2e tests on x86_64 (Arch Linux, December 2026)
+- [ ] Linux: the manual checklist (docs/testing.md), the CI-built binary on Ubuntu 22.04, Firefox cookies (package, Snap, Flatpak)
+- [ ] arm64 Linux test (the downloads are in place, no release build)
 - [ ] Intel Mac test, or a universal binary
-- [x] CI builds on GitHub Actions (release artifacts built from the tagged commit, with checksums and build provenance); Linux joins the matrix with Linux support
+- [x] CI builds on GitHub Actions (release artifacts built from the tagged commit, with checksums and build provenance), Linux included
 
 ## Next
 

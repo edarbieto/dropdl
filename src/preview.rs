@@ -170,10 +170,9 @@ impl Run {
             afplay.arg(clip).stdin(Stdio::null()).stdout(Stdio::null());
             return Ok(Some(afplay));
         }
-        if !cfg!(windows) {
-            return Err("Preview: not available on this system yet".into());
-        }
-        // Windows plays WAV without extra libraries.
+        // Windows and Linux players take WAV, not AAC.
+        let player = if cfg!(windows) { Some(PathBuf::from("powershell")) } else { linux_player() };
+        let player = player.ok_or("Preview: no audio player found (pw-play, paplay or aplay)")?;
         let wav = clip.with_extension("wav");
         if !wav.exists() {
             let tools = tools.ok_or("Preview: tools aren't ready")?;
@@ -191,14 +190,25 @@ impl Run {
                 return Err("Preview: couldn't convert the clip".into());
             }
         }
-        let mut powershell = command("powershell");
-        powershell
-            .args(["-NoProfile", "-NonInteractive", "-Command", "(New-Object Media.SoundPlayer $env:DROPDL_CLIP).PlaySync()"])
-            .env("DROPDL_CLIP", &wav)
-            .stdin(Stdio::null())
-            .stdout(Stdio::null());
-        Ok(Some(powershell))
+        let mut play = command(player);
+        if cfg!(windows) {
+            play.args(["-NoProfile", "-NonInteractive", "-Command", "(New-Object Media.SoundPlayer $env:DROPDL_CLIP).PlaySync()"])
+                .env("DROPDL_CLIP", &wav);
+        } else {
+            play.arg(&wav);
+        }
+        play.stdin(Stdio::null()).stdout(Stdio::null());
+        Ok(Some(play))
     }
+}
+
+/// The first sound player on PATH: PipeWire, then PulseAudio, then ALSA.
+fn linux_player() -> Option<PathBuf> {
+    let path = std::env::var_os("PATH")?;
+    ["pw-play", "paplay", "aplay"]
+        .iter()
+        .flat_map(|name| std::env::split_paths(&path).map(move |dir| dir.join(name)))
+        .find(|p| p.is_file())
 }
 
 fn ffmpeg_name() -> &'static str {

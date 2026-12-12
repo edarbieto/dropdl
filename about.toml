@@ -17,8 +17,8 @@ accepted = [
     "Ubuntu-font-1.0",
     "Bitstream-Vera",
 ]
-# Release targets only; Linux comes later.
-targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin"]
+# Release targets only.
+targets = ["x86_64-pc-windows-msvc", "aarch64-apple-darwin", "x86_64-unknown-linux-gnu"]
 ignore-build-dependencies = true
 ignore-dev-dependencies = true
 

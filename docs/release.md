@@ -1,6 +1,6 @@
 # Release build
 
-The goal is a single, portable executable that is as small as possible. This page covers Windows; the macOS bundle is described at the end.
+The goal is a single, portable executable that is as small as possible. This page covers Windows; the macOS bundle and the Linux binary are described further down.
 
 ```powershell
 scripts/build-release.ps1          # → dist/dropdl.exe
@@ -50,8 +50,8 @@ Windows Defender (`MpCmdRun -Scan -ScanType 3`) found no threats in G, G+UPX or 
 
 Releases are built by GitHub Actions from a version tag, never from a local machine:
 
-- `.github/workflows/ci.yml` runs `cargo test` on Windows and macOS for every push to `master` and every pull request.
-- `.github/workflows/release.yml` runs on a `v*` tag. On `windows-latest` and `macos-15` (arm64) it checks that the tag matches the `Cargo.toml` version, runs `cargo test` and the release scripts (`scripts/build-release.ps1`, `scripts/bundle-macos.sh`; both fail on a non-system library). A last job adds `THIRD-PARTY-LICENSES.txt` and `SHA256SUMS.txt`, records [build provenance](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) for both binaries, and creates a **draft** release with the version's `CHANGELOG.md` section as notes.
+- `.github/workflows/ci.yml` runs `cargo test` on Windows, macOS and Linux for every push to `master` and every pull request.
+- `.github/workflows/release.yml` runs on a `v*` tag. On `windows-latest`, `macos-15` (arm64) and `ubuntu-22.04` it checks that the tag matches the `Cargo.toml` version, runs `cargo test` and the release scripts (`scripts/build-release.ps1`, `scripts/bundle-macos.sh`, `scripts/build-linux.sh`; all fail on a non-system library). A last job adds `THIRD-PARTY-LICENSES.txt` and `SHA256SUMS.txt`, records [build provenance](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) for the three binaries, and creates a **draft** release with the version's `CHANGELOG.md` section as notes.
 
 Both workflows pin the Rust version (`RUST_VERSION`), so sizes stay comparable; bump it on purpose.
 
@@ -90,6 +90,16 @@ Music search (November 2026): the local binary goes from 6.61 to 6.71 MB (+99 KB
 
 Without an Apple Developer ID and notarization, Gatekeeper blocks the first launch of a copy downloaded with a browser; the user allows it once in System Settings > Privacy & Security ("Open Anyway").
 
+## Linux
+
+```sh
+scripts/build-linux.sh             # → dist/dropdl-linux-x64
+```
+
+The script builds with `cargo build --release`, fails if the binary needs a library beyond glibc's (`readelf -d`, NEEDED entries), prints the newest glibc symbol version it uses and copies it to `dist/`. GL, X11 and Wayland don't appear there because they are loaded at runtime. The binary runs on the glibc it was built with or newer, so releases are built on the oldest Ubuntu runner (`ubuntu-22.04`, glibc 2.35). A build on a newer distribution only runs there and on newer ones.
+
+Size: 11.4 MB (Rust 1.100, December 2026, built on Arch Linux), with the same release profile as Windows. GitHub's artifacts and browser downloads drop the executable bit, so the README tells users to `chmod +x` the file.
+
 ## Self-update
 
 `src/update.rs` depends on what the Release workflow publishes: the file names in `update::asset` and `SHA256SUMS.txt`. Rename a file there and older copies can't update.
@@ -101,7 +111,7 @@ At startup and on **Check updates**, dropdl reads the version from the `releases
 3. Renames the app to `.dropdl-old` and moves the new one into its place, restoring the old one if that fails. A running app can be renamed, and on macOS keeps running.
 4. Closes, starts the new build from `on_exit`, and the new build removes `.dropdl-old` two seconds after it starts.
 
-Any failure, a platform without a build (Intel Macs, Linux) and a macOS run outside a bundle open the release page instead. Files dropdl downloads carry no quarantine flag, so Gatekeeper asks nothing about an update.
+Any failure, a platform without a build (Intel Macs, Linux on arm64) and a macOS run outside a bundle open the release page instead. On Linux the binary is swapped like the Windows exe (a running binary can be renamed), and the new file gets the executable bit. Files dropdl downloads carry no quarantine flag, so Gatekeeper asks nothing about an update.
 
 Measured in November 2026 on macOS 27, with an ad-hoc signed app without the quarantine flag: an ad-hoc app can replace itself in `/Applications` with no App Management prompt, and a build set to 0.2.9 updated itself to the real v0.3.0 in 7 to 8 seconds, in a temp folder and in `/Applications`. A copy installed with a browser does have the flag; that first update is still to be seen (ROADMAP). Because the signature changes, Full Disk Access is lost on every update (platforms.md).
 
@@ -117,7 +127,7 @@ Rerun `scripts/icons.sh` (on a Mac) after changing an SVG.
 
 ## License notices
 
-dropdl is `MIT OR Apache-2.0`. Its 217 linked crates for the release targets (checked October 2026) use compatible permissive licenses: MIT and/or Apache-2.0 for most, plus Unicode-3.0, ISC, Zlib, BSD-3-Clause, BSL-1.0, Unlicense and CDLA-Permissive-2.0 (`webpki-roots` data). Special cases:
+dropdl is `MIT OR Apache-2.0`. Its 326 linked crates for the release targets (217 before Linux joined them; checked December 2026) use compatible permissive licenses: MIT and/or Apache-2.0 for most, plus Unicode-3.0, ISC, Zlib, BSD-3-Clause, BSL-1.0, Unlicense and CDLA-Permissive-2.0 (`webpki-roots` data). Special cases:
 
 - `self_cell` is `Apache-2.0 OR GPL-2.0-only`; it is used under Apache-2.0.
 - `option-ext` (used by `dirs`) is MPL-2.0: file-level copyleft that only applies to changes to that crate.
@@ -130,6 +140,6 @@ cargo install cargo-about --locked --features cli   # once
 cargo about generate about.hbs -o THIRD-PARTY-LICENSES.txt
 ```
 
-`about.toml` lists the accepted licenses (generation fails on any other) and the release targets, and adds the notices of egui's embedded fonts that cargo-about doesn't find on its own (Hack's Bitstream Vera license among them). `scripts/build-release.ps1` copies the file to `dist/`, and `scripts/bundle-macos.sh` puts it in `dropdl.app/Contents/Resources/`. Regenerate it whenever `Cargo.lock` changes, and re-check new licenses. `lofty` (October 2026) added `lofty`, `lofty_attr`, `ogg_pager` and `paste` (MIT OR Apache-2.0), `data-encoding` (MIT) and `byteorder` (Unlicense OR MIT).
+`about.toml` lists the accepted licenses (generation fails on any other) and the release targets, and adds the notices of egui's embedded fonts that cargo-about doesn't find on its own (Hack's Bitstream Vera license among them). `scripts/build-release.ps1` copies the file to `dist/`, and `scripts/bundle-macos.sh` puts it in `dropdl.app/Contents/Resources/`. The Linux binary has no folder of its own: the release lists the file next to it, as for Windows. Regenerate it whenever `Cargo.lock` changes, and re-check new licenses. `lofty` (October 2026) added `lofty`, `lofty_attr`, `ogg_pager` and `paste` (MIT OR Apache-2.0), `data-encoding` (MIT) and `byteorder` (Unlicense OR MIT).
 
 The tools dropdl downloads at runtime (yt-dlp, deno, the GPL ffmpeg build) are not distributed with dropdl and run as separate processes, so they don't affect its license. Bundling any of them in a release would bring their license terms (for ffmpeg: GPL source offer) into that release.

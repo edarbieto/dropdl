@@ -85,6 +85,7 @@ fn asset(os: &str, arch: &str) -> Option<&'static str> {
     match (os, arch) {
         ("windows", "x86_64") => Some("dropdl-windows-x64.exe"),
         ("macos", "aarch64") => Some("dropdl-macos-arm64.zip"),
+        ("linux", "x86_64") => Some("dropdl-linux-x64"),
         _ => None,
     }
 }
@@ -190,7 +191,8 @@ mod tests {
         assert_eq!(asset("windows", "x86_64"), Some("dropdl-windows-x64.exe"));
         assert_eq!(asset("macos", "aarch64"), Some("dropdl-macos-arm64.zip"));
         assert_eq!(asset("macos", "x86_64"), None);
-        assert_eq!(asset("linux", "x86_64"), None);
+        assert_eq!(asset("linux", "x86_64"), Some("dropdl-linux-x64"));
+        assert_eq!(asset("linux", "aarch64"), None);
     }
 
     #[test]

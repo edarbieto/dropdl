@@ -1270,7 +1270,17 @@ fn add_fallback_fonts(ctx: &egui::Context) {
             .map(|f| PathBuf::from("/System/Library/Fonts").join(f))
             .collect()
     } else {
-        Vec::new()
+        // Noto Sans CJK covers Chinese, Japanese and Korean; its folder differs per distribution.
+        [
+            "/usr/share/fonts/noto-cjk/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/opentype/noto/NotoSansCJK-Regular.ttc",
+            "/usr/share/fonts/google-noto-sans-cjk-fonts/NotoSansCJK-Regular.ttc",
+        ]
+        .iter()
+        .map(PathBuf::from)
+        .filter(|p| p.is_file())
+        .take(1)
+        .collect()
     };
     let mut defs = egui::FontDefinitions::default();
     for path in fonts {

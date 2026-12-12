@@ -1,6 +1,6 @@
 # dropdl
 
-A small desktop app for Windows and macOS that downloads video or audio from a link. Copy a link, press **Ctrl+V** (**⌘V** on a Mac) in the window, and the download starts in a format that plays almost anywhere.
+A small desktop app for Windows, macOS and Linux that downloads video or audio from a link. Copy a link, press **Ctrl+V** (**⌘V** on a Mac) in the window, and the download starts in a format that plays almost anywhere.
 
 ![dropdl after downloading an album and a video](docs/screenshot.png)
 
@@ -12,10 +12,11 @@ Get the latest version from [**GitHub Releases**](https://github.com/edarbieto/d
 |---|---|
 | Windows 10 or 11 (64-bit) | `dropdl-windows-x64.exe` |
 | macOS 11 or later, Apple Silicon (M1 and newer) | `dropdl-macos-arm64.zip` |
+| Linux (64-bit), Ubuntu 22.04 or newer, or another distribution with glibc 2.35 or later | `dropdl-linux-x64` |
 
 Each release lists SHA-256 checksums and build provenance (`gh attestation verify <file> --repo edarbieto/dropdl`) so you can check that a file was built from this repository.
 
-There is nothing to install. On Windows, put `dropdl.exe` in any folder (or on a USB drive) and run it. On macOS, unzip the file and move `dropdl.app` to Applications.
+There is nothing to install. On Windows, put `dropdl.exe` in any folder (or on a USB drive) and run it. On macOS, unzip the file and move `dropdl.app` to Applications. On Linux, put `dropdl-linux-x64` in any folder, make it executable (`chmod +x dropdl-linux-x64`, or Properties > Permissions in a file manager) and run it.
 
 ### First launch
 
@@ -32,7 +33,7 @@ When a new dropdl is out, **⬆ Update to …** appears below the indicators: cl
 
 1. Copy a link (YouTube, YouTube Music, TikTok, Instagram, X, Vimeo, SoundCloud, …).
 2. Click the dropdl window and press **Ctrl+V** (**⌘V**). The download starts right away. You can also paste into the box and press Enter.
-3. Click a finished item to show the file in Explorer or Finder.
+3. Click a finished item to show the file in Explorer or Finder (on Linux, its folder opens).
 
 Paste as many links as you like: they wait in a queue and download one after another. Files go to your **Downloads** folder; use **Change…** to pick another one.
 
@@ -80,11 +81,12 @@ dropdl has no account, no telemetry and no ads. It only connects to:
 - YouTube Music, [MusicBrainz](https://musicbrainz.org) and [LRCLIB](https://lrclib.net), for music library tags, covers and lyrics,
 - YouTube Music and Google's image servers when you search: what you type goes to YouTube Music, and dropdl doesn't save it,
 - Apple's iTunes search when you preview a song: only its artist and title,
-- GitHub, gyan.dev (Windows) and martin-riedl.de (macOS), to download and update its tools. GitHub also tells dropdl whether a new version of it exists, and serves that version when you update.
+- GitHub, gyan.dev (Windows) and martin-riedl.de (macOS and Linux), to download and update its tools. GitHub also tells dropdl whether a new version of it exists, and serves that version when you update.
 
 ## Limitations
 
-- Windows (64-bit) and Macs with Apple Silicon only. Intel Macs can build it from source; Linux is planned.
+- Windows (64-bit), Macs with Apple Silicon and 64-bit Linux (x86_64) only. Intel Macs and arm64 Linux can build it from source.
+- On Linux, song previews need PipeWire, PulseAudio or ALSA (`pw-play`, `paplay` or `aplay`), and titles in Chinese, Japanese or Korean need the Noto Sans CJK fonts.
 - Only Firefox can be connected for logins.
 - Zoom recordings protected by a passcode are not supported.
 - Some sites block certain networks or need a login (see above).
@@ -99,6 +101,7 @@ dropdl is written in Rust with [egui](https://github.com/emilk/egui). It require
 ```sh
 scripts/build-release.ps1      # Windows → dist/dropdl.exe (portable, dependency-checked)
 scripts/bundle-macos.sh        # macOS → dist/dropdl.app + zip (ad-hoc signed)
+scripts/build-linux.sh         # Linux → dist/dropdl-linux-x64 (dependency-checked)
 cargo test                     # unit tests (offline)
 cargo test -- --ignored --nocapture   # end-to-end tests (network, see docs/testing.md)
 ```
@@ -112,7 +115,7 @@ Documentation:
 - [docs/tooling.md](docs/tooling.md): data folders, and how tools are validated, installed and updated
 - [docs/cookies.md](docs/cookies.md): the "Connect Firefox" feature and troubleshooting
 - [docs/music-library.md](docs/music-library.md): music library mode for YouTube Music
-- [docs/platforms.md](docs/platforms.md): Windows/macOS differences, planned Linux support
+- [docs/platforms.md](docs/platforms.md): differences between Windows, macOS and Linux
 - [docs/testing.md](docs/testing.md): how to test
 - [docs/release.md](docs/release.md): release builds, size measurements, icon, license notices and publishing
 - [CHANGELOG.md](CHANGELOG.md) and [ROADMAP.md](ROADMAP.md)

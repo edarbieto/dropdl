@@ -32,13 +32,12 @@ impl Tool {
         format!("{}{}", self.name(), std::env::consts::EXE_SUFFIX)
     }
 
-    /// Where dropdl keeps its own copy. On macOS yt-dlp is a program folder
-    /// (the single-file build unpacks itself on every run, which takes ~10 s).
+    /// Where dropdl keeps its own copy. On macOS and Linux yt-dlp is a program
+    /// folder (the single-file build unpacks itself on every run: ~10 s on macOS).
     fn local_path(self, bin: &Path) -> PathBuf {
-        if cfg!(target_os = "macos") && self == Tool::YtDlp {
-            bin.join(self.name()).join("yt-dlp_macos")
-        } else {
-            bin.join(self.exe())
+        match ytdlp_folder(std::env::consts::OS, std::env::consts::ARCH) {
+            Some(exe) if self == Tool::YtDlp => bin.join(self.name()).join(exe),
+            _ => bin.join(self.exe()),
         }
     }
 
@@ -88,6 +87,17 @@ struct Source {
 
 const FFMPEG_PAIR: &[Tool] = &[Tool::Ffmpeg, Tool::Ffprobe];
 
+/// The executable in yt-dlp's program-folder build, which is also the name of
+/// its zip. None where dropdl uses the single file (Windows).
+fn ytdlp_folder(os: &str, arch: &str) -> Option<&'static str> {
+    match (os, arch) {
+        ("macos", _) => Some("yt-dlp_macos"),
+        ("linux", "aarch64") => Some("yt-dlp_linux_aarch64"),
+        ("linux", _) => Some("yt-dlp_linux"),
+        _ => None,
+    }
+}
+
 /// Download sources for an OS and CPU (`std::env::consts` values). Empty on
 /// platforms without downloads: tools on PATH are used there.
 fn sources(os: &str, arch: &str) -> Vec<Source> {
@@ -110,16 +120,19 @@ fn sources(os: &str, arch: &str) -> Vec<Source> {
                 Source { tools: FFMPEG_PAIR, latest: ffmpeg.clone(), downloads: vec![(ffmpeg, Fetch::Zip(FFMPEG_PAIR))] },
             ]
         }
-        "macos" => {
+        // martin-riedl.de names the OS like `std::env::consts::OS`.
+        "macos" | "linux" => {
             let (deno_arch, ff_arch) = if arch == "aarch64" { ("aarch64", "arm64") } else { ("x86_64", "amd64") };
-            let ff = |tool: Tool| format!("https://ffmpeg.martin-riedl.de/redirect/latest/macos/{ff_arch}/release/{}.zip", tool.name());
+            let deno_os = if os == "macos" { "apple-darwin" } else { "unknown-linux-gnu" };
+            let ytdlp = format!("{}.zip", ytdlp_folder(os, arch).unwrap_or_default());
+            let ff = |tool: Tool| format!("https://ffmpeg.martin-riedl.de/redirect/latest/{os}/{ff_arch}/release/{}.zip", tool.name());
             vec![
                 Source {
                     tools: &[Tool::YtDlp],
                     latest: gh_latest("yt-dlp/yt-dlp"),
-                    downloads: vec![(gh_asset("yt-dlp/yt-dlp", "yt-dlp_macos.zip"), Fetch::Folder(Tool::YtDlp))],
+                    downloads: vec![(gh_asset("yt-dlp/yt-dlp", &ytdlp), Fetch::Folder(Tool::YtDlp))],
                 },
-                deno(&format!("{deno_arch}-apple-darwin")),
+                deno(&format!("{deno_arch}-{deno_os}")),
                 Source {
                     tools: FFMPEG_PAIR,
                     latest: ff(Tool::Ffmpeg),
@@ -525,7 +538,18 @@ mod tests {
         assert!(intel[1].downloads[0].0.ends_with("deno-x86_64-apple-darwin.zip"));
         assert!(intel[2].downloads[0].0.contains("/macos/amd64/"));
 
-        assert!(sources("linux", "x86_64").is_empty());
+        let linux = all("linux", "x86_64");
+        assert_eq!(linux[0].downloads[0].1, Fetch::Folder(Tool::YtDlp));
+        assert!(linux[0].downloads[0].0.ends_with("/yt-dlp_linux.zip"));
+        assert!(linux[1].downloads[0].0.ends_with("deno-x86_64-unknown-linux-gnu.zip"));
+        assert!(linux[2].downloads[0].0.ends_with("/linux/amd64/release/ffmpeg.zip"));
+
+        let arm = all("linux", "aarch64");
+        assert!(arm[0].downloads[0].0.ends_with("/yt-dlp_linux_aarch64.zip"));
+        assert!(arm[1].downloads[0].0.ends_with("deno-aarch64-unknown-linux-gnu.zip"));
+        assert!(arm[2].downloads[1].0.ends_with("/linux/arm64/release/ffprobe.zip"));
+
+        assert!(sources("freebsd", "x86_64").is_empty());
     }
 
     fn temp_dir(name: &str) -> PathBuf {
