@@ -1,5 +1,6 @@
 //! Lyrics for a library track: LRCLIB (synced, else plain), then YouTube
-//! Music's plain lyrics. Rules in docs/music-library.md.
+//! Music's plain lyrics. Synced lyrics can be turned off for players that
+//! show the timestamps as text. Rules in docs/music-library.md.
 
 use std::time::Duration;
 
@@ -25,23 +26,65 @@ enum Record {
     Empty,
 }
 
-fn record(v: &Value) -> Record {
+/// A record's lyrics. Without `synced`, its plain lyrics, else its synced
+/// lyrics without timestamps (some records have only those).
+fn record(v: &Value, synced: bool) -> Record {
     let text = |key: &str| v[key].as_str().map(str::trim).filter(|t| !t.is_empty()).map(str::to_string);
     if v["instrumental"].as_bool() == Some(true) {
-        Record::Instrumental
-    } else if let Some(lrc) = text("syncedLyrics") {
-        Record::Synced(lrc)
-    } else if let Some(plain) = text("plainLyrics") {
-        Record::Plain(plain)
-    } else {
-        Record::Empty
+        return Record::Instrumental;
+    }
+    let lrc = text("syncedLyrics");
+    match (lrc, text("plainLyrics")) {
+        (Some(lrc), _) if synced => Record::Synced(lrc),
+        (_, Some(plain)) => Record::Plain(plain),
+        (Some(lrc), None) => Some(strip_timestamps(&lrc)).filter(|t| !t.is_empty()).map_or(Record::Empty, Record::Plain),
+        (None, None) => Record::Empty,
     }
 }
 
+/// LRC text as plain lines: line (`[01:02.03]`) and word (`<01:02.03>`)
+/// timestamps removed, and metadata lines (`[ar: …]`) dropped.
+fn strip_timestamps(lrc: &str) -> String {
+    let is_stamp = |s: &str| s.starts_with(|c: char| c.is_ascii_digit()) && s.contains(':');
+    let mut lines = Vec::new();
+    for line in lrc.lines() {
+        let mut rest = line.trim();
+        let mut stamped = false;
+        while let Some(inner) = rest.strip_prefix('[').and_then(|r| r.split_once(']')) {
+            if !is_stamp(inner.0) {
+                break;
+            }
+            stamped = true;
+            rest = inner.1.trim_start();
+        }
+        let tag = rest.strip_prefix('[').and_then(|r| r.strip_suffix(']')).and_then(|r| r.split_once(':'));
+        if !stamped && tag.is_some_and(|(key, _)| !key.is_empty() && key.bytes().all(|b| b.is_ascii_lowercase())) {
+            continue;
+        }
+        let mut text = String::new();
+        let mut chars = rest;
+        while let Some(start) = chars.find('<') {
+            match chars[start + 1..].split_once('>') {
+                Some((inner, after)) if is_stamp(inner) => {
+                    text.push_str(&chars[..start]);
+                    chars = after;
+                }
+                _ => {
+                    text.push_str(&chars[..=start]);
+                    chars = &chars[start + 1..];
+                }
+            }
+        }
+        text.push_str(chars);
+        lines.push(text.split_whitespace().collect::<Vec<_>>().join(" "));
+    }
+    lines.join("\n").trim().to_string()
+}
+
 /// The search result of about the same length, preferring synced lyrics.
-fn best_match(results: &Value, duration: u32) -> Record {
+fn best_match(results: &Value, duration: u32, synced: bool) -> Record {
     let close = |r: &&Value| r["duration"].as_f64().is_some_and(|d| (d - f64::from(duration)).abs() <= MAX_LENGTH_DIFF);
-    let found: Vec<Record> = results.as_array().map(Vec::as_slice).unwrap_or_default().iter().filter(close).map(record).collect();
+    let found: Vec<Record> = results.as_array().map(Vec::as_slice).unwrap_or_default().iter().filter(close).map(|r| record(r, synced)).collect();
     let synced = found.iter().position(|r| matches!(r, Record::Synced(_)));
     let plain = found.iter().position(|r| matches!(r, Record::Plain(_)));
     match synced.or(plain) {
@@ -76,27 +119,28 @@ fn get(path: &str, query: &[(&str, &str)]) -> Result<Option<Value>, String> {
 
 /// LRCLIB's record for the track: an exact lookup, then a search by title
 /// and artist (album names often differ, e.g. "(U.S. Version)").
-fn lrclib(album: &Album, track: &Track, artist: &str) -> Result<Record, String> {
+fn lrclib(album: &Album, track: &Track, artist: &str, synced: bool) -> Result<Record, String> {
     let duration = track.duration.map(|d| d.to_string());
     let mut query = vec![("artist_name", artist), ("track_name", track.title.as_str()), ("album_name", album.title.as_str())];
     if let Some(d) = &duration {
         query.push(("duration", d));
     }
-    let exact = get("get", &query)?.as_ref().map_or(Record::Empty, record);
+    let exact = get("get", &query)?.as_ref().map_or(Record::Empty, |r| record(r, synced));
     if exact != Record::Empty {
         return Ok(exact);
     }
     // Without a length, a search can't tell versions of a song apart.
     let Some(duration) = track.duration else { return Ok(Record::Empty) };
     let results = get("search", &[("artist_name", artist), ("track_name", track.title.as_str())])?;
-    Ok(results.map_or(Record::Empty, |r| best_match(&r, duration)))
+    Ok(results.map_or(Record::Empty, |r| best_match(&r, duration, synced)))
 }
 
-/// The lyrics to embed in a track: synced LRC text when LRCLIB has it, else
-/// plain text from LRCLIB or YouTube Music. Problems are logged, never fatal.
-pub fn find(album: &Album, track: &Track, log: &mut impl FnMut(String)) -> Option<String> {
+/// The lyrics to embed in a track: synced LRC text when LRCLIB has it and
+/// `synced` asks for it, else plain text from LRCLIB or YouTube Music.
+/// Problems are logged, never fatal.
+pub fn find(album: &Album, track: &Track, synced: bool, log: &mut impl FnMut(String)) -> Option<String> {
     let artist = track.artists.first().or(album.artists.first()).map_or("", String::as_str);
-    match lrclib(album, track, artist) {
+    match lrclib(album, track, artist, synced) {
         Ok(Record::Synced(lrc)) => {
             log(format!("lyrics: synced (LRCLIB): {}", track.title));
             return Some(lrc);
@@ -137,25 +181,40 @@ mod tests {
 
     #[test]
     fn records() {
-        let synced = record(&fixture("lrclib_get_synced"));
-        assert!(matches!(&synced, Record::Synced(lrc) if lrc.starts_with("[00:01.32] line 1\n")));
-        assert_eq!(record(&fixture("lrclib_get_instrumental")), Record::Instrumental);
-        assert_eq!(record(&json!({"plainLyrics": "line 1", "syncedLyrics": null})), Record::Plain("line 1".into()));
-        // A record that exists but has no lyrics (seen for "Downface – Lowmen", October 2026).
-        assert_eq!(record(&json!({"plainLyrics": "", "syncedLyrics": null, "instrumental": false})), Record::Empty);
-        assert_eq!(record(&json!({"plainLyrics": null, "syncedLyrics": " \n"})), Record::Empty);
+        let lies = fixture("lrclib_get_synced");
+        assert!(matches!(record(&lies, true), Record::Synced(lrc) if lrc.starts_with("[00:01.32] line 1\n")));
+        assert!(matches!(record(&lies, false), Record::Plain(text) if text.starts_with("line 1\nline 2\n")));
+        for synced in [true, false] {
+            assert_eq!(record(&fixture("lrclib_get_instrumental"), synced), Record::Instrumental);
+            assert_eq!(record(&json!({"plainLyrics": "line 1", "syncedLyrics": null}), synced), Record::Plain("line 1".into()));
+            // A record that exists but has no lyrics (seen for "Downface – Lowmen", October 2026).
+            assert_eq!(record(&json!({"plainLyrics": "", "syncedLyrics": null, "instrumental": false}), synced), Record::Empty);
+            assert_eq!(record(&json!({"plainLyrics": null, "syncedLyrics": " \n"}), synced), Record::Empty);
+        }
+        // Synced lyrics only: plain lines from them.
+        let synced_only = json!({"plainLyrics": null, "syncedLyrics": "[00:01.00] line 1\n[00:02.00] line 2"});
+        assert_eq!(record(&synced_only, false), Record::Plain("line 1\nline 2".into()));
+    }
+
+    #[test]
+    fn timestamps_removed() {
+        let lrc = "[ar: Artist]\n[ti:Title]\n[00:01.00] line 1\n[00:02.00][01:30.50]Chorus\n[00:03.00]\n[00:04.00] <00:04.00> word <00:04.50> by word\n[00:05.00] a [bracketed] <note>\n[Chorus: Artist]";
+        assert_eq!(strip_timestamps(lrc), "line 1\nChorus\n\nword by word\na [bracketed] <note>\n[Chorus: Artist]");
+        assert_eq!(strip_timestamps("plain text\n\nverse 2"), "plain text\n\nverse 2");
+        assert_eq!(strip_timestamps("[00:01.00]"), "");
     }
 
     #[test]
     fn search_by_length() {
         let shira = fixture("lrclib_search_shira");
         // 151 s (another version, synced) is too short; of the 237/238 s results the synced one wins.
-        assert!(matches!(best_match(&shira, 238), Record::Synced(_)));
-        assert!(matches!(best_match(&shira, 151), Record::Synced(_)));
-        assert_eq!(best_match(&shira, 300), Record::Empty);
+        assert!(matches!(best_match(&shira, 238, true), Record::Synced(_)));
+        assert!(matches!(best_match(&shira, 151, true), Record::Synced(_)));
+        assert!(matches!(best_match(&shira, 238, false), Record::Plain(_)));
+        assert_eq!(best_match(&shira, 300, true), Record::Empty);
         let plain_only = json!([{"duration": 238.0, "plainLyrics": "line 1", "syncedLyrics": null}]);
-        assert_eq!(best_match(&plain_only, 237), Record::Plain("line 1".into()));
-        assert_eq!(best_match(&json!([]), 238), Record::Empty);
+        assert_eq!(best_match(&plain_only, 237, true), Record::Plain("line 1".into()));
+        assert_eq!(best_match(&json!([]), 238, true), Record::Empty);
     }
 
     #[test]
@@ -196,17 +255,20 @@ mod tests {
             lines.push(l);
         };
         // Exact LRCLIB match with synced lyrics.
-        let lies = find(&album("Confidence", "Downface"), &track("Lies", "Downface", 233, "0szwP1wUs28"), &mut log);
+        let lies = find(&album("Confidence", "Downface"), &track("Lies", "Downface", 233, "0szwP1wUs28"), true, &mut log);
         assert!(lies.is_some_and(|l| l.starts_with('[')));
+        // Without timestamps.
+        let lies = find(&album("Confidence", "Downface"), &track("Lies", "Downface", 233, "0szwP1wUs28"), false, &mut log);
+        assert!(lies.is_some_and(|l| !l.contains('[')));
         // The album name differs on LRCLIB ("Worship and Tribute"): found by the search.
         let wt = album("Worship And Tribute (U.S. Version)", "Glassjaw");
-        assert!(find(&wt, &track("Cosmopolitan Bloodloss", "Glassjaw", 190, "x"), &mut log).is_some());
+        assert!(find(&wt, &track("Cosmopolitan Bloodloss", "Glassjaw", 190, "x"), true, &mut log).is_some());
         // An instrumental gets no lyrics.
         let ram = album("Random Access Memories", "Daft Punk");
-        assert!(find(&ram, &track("Motherboard", "Daft Punk", 342, "x"), &mut log).is_none());
+        assert!(find(&ram, &track("Motherboard", "Daft Punk", 342, "x"), true, &mut log).is_none());
         // Not on LRCLIB at all: YouTube Music's plain lyrics.
         let none = track("Give Life Back to Music zzz", "Daft Punk", 275, "zKSsP2084nU");
-        assert!(find(&ram, &none, &mut log).is_some());
+        assert!(find(&ram, &none, true, &mut log).is_some());
         assert!(lines.last().unwrap().contains("YouTube Music"));
     }
 }

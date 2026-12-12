@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Synced lyrics** can be turned off, for players that show the timestamps as text, such as iPods. Lyrics are then embedded as plain text. It applies to new downloads.
+
 ## 0.4.0 (2026-12-12)
 
 ### Linux

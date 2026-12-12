@@ -6,7 +6,7 @@
 cargo test
 ```
 
-These cover URL parsing, audio/video and single/collection classification, and parsing of yt-dlp progress lines (`src/job.rs`), tool download sources per platform, version parsing from redirects and the program-folder install (`src/tools.rs`), loading of saved settings (`src/main.rs`), plus the music metadata: YouTube Music page parsing (`src/ytm.rs`), MusicBrainz candidate order and matching (`src/musicbrainz.rs`), link classification and title normalization (`src/music.rs`), tag writing (`src/tags.rs`: tags, cover and lyrics written to the silent M4A and MP3 files in `tests/fixtures/audio/`, then read back), the library layout (`src/library.rs`: name sanitizing, folder and file names, track selection, routing, temp file cleanup), lyrics (`src/lyrics.rs`: LRCLIB records, search results filtered by length; `src/ytm.rs`: the lyrics tab and text), the self-update (`src/update.rs`: version order, release file per platform, app bundles, checksums, the swap and its rollback; `src/main.rs`: update states, no new jobs meanwhile), and music search (`src/ytm.rs`: result parsing, links and thumbnail choice; `src/search.rs`: repeated results, the end of the list, allowed image hosts and covers; `src/main.rs`: results as library audio, late responses dropped).
+These cover URL parsing, audio/video and single/collection classification, and parsing of yt-dlp progress lines (`src/job.rs`), tool download sources per platform, version parsing from redirects and the program-folder install (`src/tools.rs`), loading of saved settings (`src/main.rs`), plus the music metadata: YouTube Music page parsing (`src/ytm.rs`), MusicBrainz candidate order and matching (`src/musicbrainz.rs`), link classification and title normalization (`src/music.rs`), tag writing (`src/tags.rs`: tags, cover and lyrics written to the silent M4A and MP3 files in `tests/fixtures/audio/`, then read back), the library layout (`src/library.rs`: name sanitizing, folder and file names, track selection, routing, temp file cleanup), lyrics (`src/lyrics.rs`: LRCLIB records with and without synced lyrics, timestamp removal, search results filtered by length; `src/ytm.rs`: the lyrics tab and text), the self-update (`src/update.rs`: version order, release file per platform, app bundles, checksums, the swap and its rollback; `src/main.rs`: update states, no new jobs meanwhile), and music search (`src/ytm.rs`: result parsing, links and thumbnail choice; `src/search.rs`: repeated results, the end of the list, allowed image hosts and covers; `src/main.rs`: results as library audio, late responses dropped).
 
 The music tests read recorded responses from `tests/fixtures/`. They are minified and stripped of `responseContext` (which holds a visitor id), tracking fields and menus (except the "View song credits" entry, which holds the song id). Recorded responses must never come from a logged-in session. Lyrics in fixtures (LRCLIB, YouTube Music) are replaced by placeholder lines such as `[00:01.32] line 1`, and LRCLIB's `lyricsfile` field is removed.
 
@@ -14,7 +14,7 @@ The music tests read recorded responses from `tests/fixtures/`. They are minifie
 cargo test lyrics::tests::live -- --ignored --nocapture
 ```
 
-checks each lyrics source against the live services: an exact LRCLIB match, a search match (album name differs), an instrumental, and a title only YouTube Music has.
+checks each lyrics source against the live services: an exact LRCLIB match (synced, and plain with **Synced lyrics** off), a search match (album name differs), an instrumental, and a title only YouTube Music has.
 
 ```sh
 cargo test music::tests::live -- --ignored --nocapture
@@ -121,6 +121,7 @@ All platforms:
 - [ ] With an older build (see above), **⬆ Update to …** is disabled during a download or preview. Clicking it shows the progress, restarts on the new version with the same settings, and removes `.dropdl-old` next to the app. A link pasted meanwhile waits in the queue.
 - [ ] From a read-only folder the update changes nothing, opens the release page, and the button stays.
 - [ ] With Audio: MP3, the same song gives one MP3 with a square cover.
+- [ ] With **Synced lyrics** off, a song with synced lyrics on LRCLIB (e.g. Downface – Lies) gets lyrics without timestamps (Log: "lyrics: plain (LRCLIB)").
 - [ ] A YouTube video inside a playlist gives only that video.
 - [ ] A title in Chinese, Japanese or Korean renders without boxes.
 - [ ] Connect Firefox → Connect shows "Connected (N cookies found)".

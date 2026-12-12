@@ -62,6 +62,8 @@ struct Settings {
     out_dir: PathBuf,
     mode: Mode,
     audio_format: AudioFormat,
+    /// Lyrics with timestamps; some players (iPods) show them as text.
+    synced_lyrics: bool,
     /// yt-dlp browser name to read cookies from, if connected.
     browser: Option<String>,
 }
@@ -74,6 +76,7 @@ impl Default for Settings {
                 .unwrap_or_else(|| PathBuf::from(".")),
             mode: Mode::Auto,
             audio_format: AudioFormat::M4a,
+            synced_lyrics: true,
             browser: None,
         }
     }
@@ -637,6 +640,7 @@ impl App {
             out_dir: if in_library { library::root(&self.settings.out_dir) } else { self.settings.out_dir.clone() },
             browser: self.settings.browser.clone(),
             template: None,
+            synced_lyrics: self.settings.synced_lyrics,
         };
         let (id, pid, cancel, tx, ctx) = (j.id, j.pid.clone(), j.cancel.clone(), self.tx.clone(), ctx.clone());
         std::thread::spawn(move || {
@@ -799,6 +803,8 @@ impl App {
                 .on_hover_text("Keeps the original AAC audio when possible (no quality loss)");
             ui.radio_value(&mut self.settings.audio_format, AudioFormat::Mp3, "MP3")
                 .on_hover_text("Re-encoded, for players that don't support M4A");
+            ui.checkbox(&mut self.settings.synced_lyrics, "Synced lyrics")
+                .on_hover_text("Lyrics with timestamps for players that scroll them. Turn off for players that show the timestamps as text, such as iPods");
         });
         ui.horizontal(|ui| {
             ui.label("Save to:");

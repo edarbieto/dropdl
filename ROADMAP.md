@@ -102,6 +102,12 @@ Design: [docs/platforms.md](docs/platforms.md).
 
 ## Next
 
+Music library (agreed December 2026, one branch each, in this order):
+
+- [x] **Synced lyrics** switch: off embeds plain lyrics, for players that show timestamps as text (iPods)
+- [ ] Tags: Artist as one string with MusicBrainz's join phrases ("Daft Punk feat. Pharrell Williams"; iPods read only the first of several values) plus the multi-value Artists tag; artist sort names; one genre (the release group's most voted, else the artist's; iPods take one genre); a dropdl tag with the YouTube Music id and the audio format (140/141), instead of a database file that goes stale when files move
+- [ ] Rebuild a library from a folder: scan recursively, match each song on YouTube Music, review, then queue; originals are never changed. Song granularity. Option to overwrite dropdl files in a lower format (140 → 141 after getting Premium). Starts with a matching spike
+
 - [ ] Clearer error messages for common failures (login required, geo-blocked, rate-limited), with a hint to connect Firefox
 - [ ] "Retry" button on failed items
 - [ ] Show the total size and speed of the current download
