@@ -43,14 +43,15 @@ Published on [GitHub Releases](https://github.com/edarbieto/dropdl/releases/tag/
 Testing (the manual checklist and e2e tests are in [docs/testing.md](docs/testing.md)):
 
 - [x] macOS (Apple Silicon): `cargo test`, all e2e tests, the basic manual checks with the bundled `dist/dropdl.app` (song download, skip, paste, reveal, `~` paths; the rest of the checklist skipped), and a quarantined copy of the zip (Gatekeeper "Open Anyway"). October 2026
-- [ ] Windows (skipped for v0.3.0: CI runs `cargo test` and the dependency check; the rest is open): the e2e tests on a Windows machine; `scripts/build-release.ps1` passes the dependency check; the manual checklist with `dist/dropdl.exe`, including the changes made on macOS (gyan.dev ffmpeg migration, Firefox-only panel, music library mode: sanitized names, long paths, temporary file rename)
-- [ ] Windows clean machine (skipped for v0.3.0) (Windows Sandbox or a VM): first run downloads the tools; SmartScreen's "Windows protected your PC" → "More info" → "Run anyway"
+- [x] Windows: the manual checklist with the v0.4.0 release exe (December 2026)
+- [ ] Windows: the e2e tests on a Windows machine, and a local `scripts/build-release.ps1` run (CI runs `cargo test` and the dependency check)
+- [x] Windows first run on a clean copy (December 2026, v0.4.0): SmartScreen's "Windows protected your PC" → "More info" → "Run anyway", the tools download
 - [x] Measure the Windows release size again: 7.55 MB from the Release workflow (docs/release.md)
 
 Release contents:
 
 - [x] Third-party license notices: `THIRD-PARTY-LICENSES.txt` generated from `Cargo.lock` with `cargo-about`, next to `dropdl.exe` and inside `dropdl.app` (see docs/release.md, License notices)
-- [ ] App icon (Windows and macOS) and Windows version metadata (file version, product name): done on macOS; the CI-built exe has the icon and version resources (checked October 2026); the taskbar icon on Windows is unchecked (docs/release.md, App icon)
+- [x] App icon (Windows and macOS) and Windows version metadata (file version, product name): the CI-built exe has the icon and version resources (October 2026), and the taskbar icon shows on Windows (December 2026)
 - [x] `CHANGELOG.md` with the v0.3.0 notes (they also become the GitHub release notes)
 - [x] README for people who download it: a Download section that links to GitHub Releases, first-launch warnings (SmartScreen, Gatekeeper), and a Privacy note (no telemetry; connects only to the sites you paste, YouTube Music, MusicBrainz, LRCLIB and the tool download sites)
 - [x] Screenshot for the README: `docs/screenshot.png` (an album and a video; paths in the home folder show as `~`, so no user name)
@@ -76,8 +77,9 @@ Design: [docs/music-library.md](docs/music-library.md#search).
 - [x] 30-second previews of songs, and of an album's most played song
 - [x] Update dropdl itself from a button, with the download page as the fallback
 - [x] Manual search checks on macOS
-- [ ] The first real update, from an installed v0.3.1 that Chrome downloaded (quarantined) to the next release
-- [ ] Windows: the search checks, the self-update, the release size and the rest of the open v0.3.0 Windows testing
+- [x] The first real update on Windows: v0.3.1 updated itself to v0.4.0 (December 2026)
+- [ ] The first real update on macOS, from a v0.3.1 that Chrome downloaded (quarantined)
+- [x] Windows: the search checks and the self-update (December 2026); the v0.4.0 release exe is 8.16 MB
 
 ## v0.4: macOS and Linux (v0.4.0 published 2026-12-12)
 
