@@ -90,7 +90,8 @@ Design: [docs/platforms.md](docs/platforms.md).
 - [x] macOS `.app` (Apple Silicon, ad-hoc signed): `scripts/bundle-macos.sh`
 - [x] Linux (x86_64): tool downloads (martin-riedl.de zips for ffmpeg, so no `.tar.xz`), yt-dlp as a program folder, previews through WAV, Noto CJK fonts, self-update; a single ELF binary built on `ubuntu-22.04` (no AppImage for now, see platforms.md)
 - [x] Linux: `cargo test` and all e2e tests on x86_64 (Arch Linux, December 2026)
-- [ ] Linux: the manual checklist (docs/testing.md), the CI-built binary on Ubuntu 22.04, Firefox cookies (package, Snap, Flatpak)
+- [x] Linux: the manual checklist on X11 (December 2026): paste, folder picker, cancel, open folder, previews, CJK titles, read-only folder fallback, and Connect Firefox with the distribution's package (a YouTube Premium login gets the higher-quality formats)
+- [ ] Linux: the CI-built binary on Ubuntu 22.04 (glibc 2.35), a Wayland session, Snap and Flatpak Firefox
 - [ ] arm64 Linux test (the downloads are in place, no release build)
 - [ ] Intel Mac test, or a universal binary
 - [x] CI builds on GitHub Actions (release artifacts built from the tagged commit, with checksums and build provenance), Linux included

@@ -71,6 +71,8 @@ Instagram, Facebook, and private or age-restricted videos only work when you are
 
 dropdl never copies or uploads your cookies: yt-dlp reads them from Firefox on your computer at download time. Only Firefox is supported, because other browsers lock their cookies away from other apps.
 
+With a login, yt-dlp gets what your account can already play. For example, a YouTube Premium account gets the higher-quality formats it streams. dropdl doesn't unlock anything your account doesn't have, and what you download is still subject to the site's terms and your local law.
+
 **macOS:** macOS blocks apps from reading other apps' data. If dropdl says so, click **Open Privacy Settings**, add `dropdl.app` under **Full Disk Access**, and restart dropdl. After updating dropdl, remove it from that list and add it again. More in [docs/cookies.md](docs/cookies.md).
 
 ## Privacy
