@@ -63,7 +63,7 @@ Steps:
 
 A tag with a suffix (`v0.3.0-rc.1`) makes a pre-release from the same version's notes, to try the workflow. Delete its draft and tag afterwards (`gh release delete v0.3.0-rc.1 --cleanup-tag`).
 
-The release contains `dropdl-windows-x64.exe`, `dropdl-macos-arm64.zip` (with `THIRD-PARTY-LICENSES.txt` inside the app), `THIRD-PARTY-LICENSES.txt` and `SHA256SUMS.txt`. Anyone can check where a binary came from with `gh attestation verify <file> --repo edarbieto/dropdl`.
+The release contains `dropdl-windows-x64.exe`, `dropdl-macos-arm64.zip` (with `THIRD-PARTY-LICENSES.txt` inside the app), `dropdl-linux-x64`, `THIRD-PARTY-LICENSES.txt` and `SHA256SUMS.txt`. Anyone can check where a binary came from with `gh attestation verify <file> --repo edarbieto/dropdl`.
 
 Don't ship the UPX build: packed executables, unsigned, from a downloader app are the most likely to be flagged by antivirus engines (see Trade-offs).
 
