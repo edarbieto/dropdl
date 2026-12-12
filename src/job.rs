@@ -61,6 +61,8 @@ pub struct Request {
     /// Output template of a music library track (`library.rs`), which dropdl
     /// tags itself: no embedded metadata or thumbnail.
     pub template: Option<String>,
+    /// Library tracks: embed synced lyrics (LRC) when found, else plain text.
+    pub synced_lyrics: bool,
 }
 
 /// Something worth showing that yt-dlp reported.
@@ -405,6 +407,7 @@ mod tests {
                 out_dir: "o".into(),
                 browser: None,
                 template: None,
+                synced_lyrics: true,
             };
             build_args(&req, &tools).join(" ")
         };
@@ -426,6 +429,7 @@ mod tests {
             out_dir: "o".into(),
             browser: None,
             template: Some(".dropdl-abc.%(ext)s".into()),
+            synced_lyrics: true,
         };
         let args = build_args(&req, &tools).join(" ");
         assert!(args.contains("-f ba[acodec^=mp4a]/ba/b -x --audio-format m4a -o .dropdl-abc.%(ext)s --"));
@@ -512,6 +516,7 @@ pub mod e2e {
                 out_dir: out_dir.clone(),
                 browser: None,
                 template: None,
+                synced_lyrics: true,
             };
             let mut files = Vec::new();
             let result = run(&req, &tools, &Arc::default(), |e| match e {
@@ -539,6 +544,7 @@ pub mod e2e {
             out_dir: out_dir(),
             browser: None,
             template: None,
+            synced_lyrics: true,
         };
         let pid: Arc<Mutex<Option<u32>>> = Arc::default();
         let (started_tx, started_rx) = std::sync::mpsc::channel();

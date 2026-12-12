@@ -72,7 +72,7 @@ From a match dropdl takes the disc numbers and totals, the original release date
 ## Cover and lyrics: embedded, plus one cover.jpg
 
 - **Cover:** embedded in every track, so a file stays complete when copied to a phone or a car. Also written once per album as `cover.jpg`, which servers and file browsers read without opening each track. JPEG rather than PNG, because it is several times smaller.
-- **Lyrics:** embedded as text (ID3 `USLT`, MP4 `©lyr`). When synced lyrics are found, the LRC text with timestamps is stored there. Most players and servers read timestamps from this field. Separate `.lrc` files are not written by default: they get lost when files are moved, and they duplicate the data.
+- **Lyrics:** embedded as text (ID3 `USLT`, MP4 `©lyr`). When synced lyrics are found, the LRC text with timestamps is stored there. Most players and servers read timestamps from this field. Some show them as text (iPods), so **Synced lyrics** can be turned off: then the record's plain lyrics are used, or, when a record has only synced lyrics, those without their timestamps (line and word timestamps removed, LRC metadata lines such as `[ar: …]` dropped). Separate `.lrc` files are not written by default: they get lost when files are moved, and they duplicate the data.
 
 Lyrics sources, in order (`src/lyrics.rs`):
 1. [LRCLIB](https://lrclib.net) exact lookup (`/api/get`): open API, no key, matched by artist, title, album and duration. Synced LRC when available, else its plain lyrics. A track marked instrumental gets no lyrics, and the search stops there.
@@ -128,6 +128,7 @@ Kept to the minimum:
 | Setting | Values | Default |
 |---|---|---|
 | Audio format | M4A, MP3 | M4A |
+| Synced lyrics | on, off | on |
 
 The planned "Playlists: album layout / playlist folder" setting was dropped (step 6b): songs always go to their albums, and only items without an album use the playlist folder.
 

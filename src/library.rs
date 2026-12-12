@@ -209,6 +209,7 @@ fn download_tracks(
             out_dir: dir.clone(),
             browser: req.browser.clone(),
             template: Some(format!(".dropdl-{id}.%(ext)s")),
+            synced_lyrics: req.synced_lyrics,
         };
         match download(&track_req, tools, pid, album, track, &path, &mut cover, &mut forward) {
             Ok(()) => on_event(Event::Done(path)),
@@ -336,6 +337,7 @@ fn run_playlist(
             out_dir: dir.clone(),
             browser: req.browser.clone(),
             template: None,
+            synced_lyrics: req.synced_lyrics,
         };
         // yt-dlp skips files it already has and still reports them (quietly,
         // because of `--print`). With `--no-mtime` a file older than this
@@ -393,7 +395,7 @@ fn download(
     };
 
     on_event(Event::Processing("Lyrics".into()));
-    let lyrics = lyrics::find(album, track, &mut |line| on_event(Event::Log(line)));
+    let lyrics = lyrics::find(album, track, req.synced_lyrics, &mut |line| on_event(Event::Log(line)));
     on_event(Event::Processing("Tagging".into()));
     let cover = cover.get_or_insert_with(|| {
         let url = album.cover_url.as_deref()?;
@@ -572,6 +574,7 @@ mod e2e {
             out_dir,
             browser: None,
             template: None,
+            synced_lyrics: true,
         };
         let mut files = Vec::new();
         let result = run(&req, &tools, &Arc::default(), &AtomicBool::new(false), |e| {
@@ -597,6 +600,7 @@ mod e2e {
             out_dir: out_dir.clone(),
             browser: None,
             template: None,
+            synced_lyrics: true,
         };
         let path = out_dir.join("Daft Punk/Random Access Memories (2013)/01 - Give Life Back to Music.m4a");
         let _ = std::fs::remove_file(&path);
@@ -641,6 +645,7 @@ mod e2e {
             out_dir: "unused".into(),
             browser: None,
             template: None,
+            synced_lyrics: true,
         };
         let tools = Tools { ytdlp: "unused".into(), deno: "unused".into(), ffmpeg: "unused".into() };
         let result = run(&req, &tools, &Arc::default(), &AtomicBool::new(false), |e| match e {
@@ -662,6 +667,7 @@ mod e2e {
             out_dir: out_dir.into(),
             browser: None,
             template: None,
+            synced_lyrics: true,
         };
         let (mut files, mut skipped) = (Vec::new(), 0);
         let result = run(&req, tools, &Arc::default(), &AtomicBool::new(false), |e| match e {
