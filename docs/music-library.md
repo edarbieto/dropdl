@@ -38,16 +38,20 @@ The same fields for every format, written by dropdl after yt-dlp downloads the a
 | Field | Source / rule |
 |---|---|
 | Title | track title, without "(Official Audio)"-style suffixes |
-| Artist | all track artists, as a multi-value tag. From MusicBrainz artist credits when matched. Without a match: YouTube Music leaves a track's artist empty when it equals the album artist, then the album artist is used |
+| Artist | **one line**, because players that read one value (iPods, iTunes) drop the rest: MusicBrainz's artist credit with its join phrases when matched ("Daft Punk feat. Pharrell Williams"), else the track artists as "A, B & C". YouTube Music leaves a track's artist empty when it equals the album artist, then the album artist is used |
+| Artists | each track artist as a multi-value tag (ID3 `TXXX:ARTISTS`, MP4 `----:…:ARTISTS`), for players and servers that split artists |
+| Artist sort, Album artist sort | from MusicBrainz's sort names ("Daft Punk feat. Williams, Pharrell", "Beatles, The"), so players sort by surname or without "The" |
 | Album artist | the album's main artist, **identical on every track** of the album, otherwise players split the album |
 | Album | album title |
 | Track / total | from the album's track list, not from the playlist index |
 | Disc / total | from MusicBrainz. Without a match, 1/1: YouTube Music numbers multi-disc albums as one continuous list (e.g. 1–78) |
+| Genre | **one** genre, because iPods and iTunes take only one: the release group's most voted MusicBrainz genre, ties broken by the album artist's votes, else the artist's most voted; words capitalized ("French House", "R&B"). None without a MusicBrainz match: YouTube Music has no useful genres |
 | Date | the album's original release date from MusicBrainz (its release group, not the reissue that matched), else the year from YouTube Music |
 | MusicBrainz IDs | release, release group, recording and artist IDs when matched. Players and servers use them to group reliably |
 | Compilation | set for "Various Artists" albums |
 | Cover | embedded, square JPEG ~1200 px |
 | Lyrics | embedded (see below) |
+| `DROPDL_ID`, `DROPDL_FORMAT` | dropdl's own tags (ID3 `TXXX`, MP4 `----:com.apple.iTunes:…`): the YouTube Music id of the song, and yt-dlp's format id of the source audio (`140`: AAC 128 kbps; `141`: AAC 256 kbps, YouTube Premium only), also for MP3s converted from it. They mark files dropdl downloaded and allow upgrading them later. Playlist items without an album (tagged by yt-dlp, see Collections) don't have them. Kept in the file rather than in a database, which would go stale when files are moved or synced elsewhere |
 
 Why dropdl writes the tags itself: yt-dlp's YouTube Music metadata is incomplete. The album artist is often missing, several artists come as one "A, B" string and track numbers come from the playlist index. dropdl reads the album page from YouTube Music's internal API (the one the web client uses): album artist, year, track list with numbers, and the high-resolution cover.
 
@@ -64,10 +68,10 @@ Before tagging, dropdl looks up the album in [MusicBrainz](https://musicbrainz.o
 
    The search's own `tracks:` filter is not used: it missed the 78-track Deftones release.
 2. Keep candidates whose artist credit contains the album artist (compared simplified: lowercase letters and digits, no accents) and whose total track count is the same. Order them: Digital Media, then CD, then anything else (vinyl editions split an album into sides), then the earliest date.
-3. Fetch the details of up to 3 candidates in total, in that order, and take the first one that matches position by position: every duration within ±3 s, and at least 90% of the titles equal after normalizing. Normalizing removes trailing version and guest notes (`(feat. …)`, `(Mono)`, `- Remastered 2009`, `[Deluxe Edition]`: words feat, ft., with, mono, stereo, remaster, deluxe, edition, expanded, anniversary, bonus, version), accents, case and punctuation. YouTube Music's "Get Lucky (feat. Pharrell Williams and Nile Rodgers)" is MusicBrainz's "Get Lucky", and "¿Quien Tu Eres?" is "¿Quién tú eres?".
+3. Fetch the details of up to 3 candidates in total, in that order, and take the first one that matches position by position: every duration within ±3 s, and at least 90% of the titles equal after normalizing, or one starting with the other. Prefixes cover hidden tracks (MusicBrainz's "Kill You / Twist (a cappella)" is YouTube Music's "Kill You") and stylized characters that YouTube Music replaces ("K@#ø%!" and "K@#\*%!" normalize to "ko" and "k"); the lengths keep it strict. Normalizing removes trailing version and guest notes (`(feat. …)`, `(Mono)`, `- Remastered 2009`, `[Deluxe Edition]`: words feat, ft., with, mono, stereo, remaster, deluxe, edition, expanded, anniversary, bonus, version), accents, case and punctuation. YouTube Music's "Get Lucky (feat. Pharrell Williams and Nile Rodgers)" is MusicBrainz's "Get Lucky", and "¿Quien Tu Eres?" is "¿Quién tú eres?".
 4. No candidate matches: YouTube Music data only.
 
-From a match dropdl takes the disc numbers and totals, the original release date, the album and track titles, the track artist credits, and the MusicBrainz IDs. The album artist keeps YouTube Music's spelling, also where it appears in track credits ("RUN DMC", not MusicBrainz's "Run‐D.M.C."), so all albums of an artist land in one folder whether they matched or not. Players and servers can still group by the MusicBrainz artist ID. The cover still comes from YouTube Music (always available, square). MusicBrainz allows 1 request per second with a User-Agent that identifies the app; a 503 ("slow down") is retried twice. One album needs two to six requests.
+From a match dropdl takes the disc numbers and totals, the original release date, the album and track titles, the track artist credits with their join phrases, the artists' sort names, the genre, and the MusicBrainz IDs (the release lookup includes `genres`, so this needs no extra request). The album artist keeps YouTube Music's spelling, also where it appears in track credits ("RUN DMC", not MusicBrainz's "Run‐D.M.C."), so all albums of an artist land in one folder whether they matched or not. Players and servers can still group by the MusicBrainz artist ID. The cover still comes from YouTube Music (always available, square). MusicBrainz allows 1 request per second with a User-Agent that identifies the app; a 503 ("slow down") or a dropped connection is retried twice. One album needs two to six requests.
 
 ## Cover and lyrics: embedded, plus one cover.jpg
 
@@ -175,7 +179,8 @@ Still only Windows system DLLs. `lofty` 0.25.4 does not compile with `default-fe
 
 **`lofty` tagging** (checked on generated M4A and MP3 files):
 - MP4: title, artist, album, album artist, track, disc, `©lyr` and a 1200×1200 cover are written correctly.
-- ID3v2 (MP3): writes ID3v2.4. Several artists become one `TXXX:ARTISTS` frame with null-separated values. With one `TrackArtist` item per artist (as `tags.rs` does), `TPE1` also holds all of them, null-separated (ID3v2.4 multi-value).
+- ID3v2 (MP3): writes ID3v2.4. Several artists become one `TXXX:ARTISTS` frame with null-separated values. With one `TrackArtist` item per artist, `TPE1` also holds all of them, null-separated (ID3v2.4 multi-value), which players that read one value cut to the first; `tags.rs` writes one credit line instead (see Tag schema).
+- Custom keys (December 2026): lofty 0.25's generic `Tag` has no key for them (`ItemKey` has no `Unknown`), so `tags.rs` converts it into the format's own tag and adds them there: `Id3v2Tag::insert_user_text` (`TXXX`) and an `Ilst` freeform atom. ffprobe reads them back (`TAG:DROPDL_ID=…`), and a second write replaces them.
 - Gotcha: lyrics in ID3v2 need `ItemKey::UnsyncLyrics` (→ `USLT`). `ItemKey::Lyrics` is silently dropped for ID3v2. The language defaults to `XXX`; a native `UnsynchronizedTextFrame` can set it.
 
 **YouTube Music search** (November 2026, `POST …/youtubei/v1/search`, no login):
@@ -228,6 +233,8 @@ Larger options: Quicksand (5 albums, 10 singles/EPs), Will Haven (8 albums, 7 si
 - "Deftones – The Studio Album Collection": one result, a digital release with 7 discs (11+10+12+11+12+11+11 = 78 tracks). Each disc is titled with the original album (Adrenaline … Koi no Yokan). All 78 tracks match YouTube Music by position, title and duration (±3 s).
 - "Daft Punk – Random Access Memories": 27 releases (CD, vinyl, digital, anniversary editions with 22 tracks). The track-count filter and the format preference pick a 13-track single-disc edition.
 - Releases include ISRCs and a Cover Art Archive flag.
+- Korn's *Life Is Peachy* (December 2026): the edition with every length within 1 s of YouTube Music missed the title rule (12 of 14: "K@#ø%!" vs. "K@#\*%!", and a hidden track in the last title), while another edition had 13 of 14 titles but one track 6 s longer (another version). Accepting title prefixes picks the right one; loosening lengths would have picked the wrong one. On a busy day MusicBrainz answered 503 and reset connections for several minutes.
+- Genres (December 2026): `inc=…+genres` on the release lookup adds community-voted genres to the release group, each recording and each credited artist (with its `sort-name`), in the same request. *Random Access Memories*: electronic 17, disco 13, funk 9. *Un verano sin ti*: latin pop 5, reggaeton 5 (a tie; the artist has reggaeton 7). The release itself had none.
 - Match rate on 17 albums (1960s–2020s, see the YouTube Music list above): 12 with the first version of the rules, 16 after adding base titles, accent folding, the title-only search and the 503 retry. The miss is a covers compilation that isn't on MusicBrainz. The first version also took the reissue's date (Nevermind 2011, Arrival 2012); the release group's first release date gives 1991 and 1976.
 
 **Previews** (November 2026, macOS, one network):

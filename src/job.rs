@@ -74,6 +74,8 @@ pub enum Event {
     },
     Processing(String),
     Done(PathBuf),
+    /// yt-dlp's format id of a library track's audio ("140", "141").
+    Format(String),
     /// A file that already existed and was not downloaded again.
     Skipped(PathBuf),
     /// The name of the album or playlist a job downloads; track titles then
@@ -163,7 +165,7 @@ pub fn build_args(req: &Request, tools: &Tools) -> Vec<String> {
 
     if let (true, Some(template)) = (audio, &req.template) {
         push(&audio_format_args(req.audio_format));
-        push(&["-o", template]);
+        push(&["--print", "after_move:[fmt]%(format_id)s", "-o", template]);
     } else if audio {
         push(&audio_format_args(req.audio_format));
         push(&["--embed-metadata", "--embed-thumbnail"]);
@@ -227,6 +229,9 @@ fn parse_line(line: &str) -> Event {
     }
     if let Some(path) = line.strip_prefix("[done]") {
         return Event::Done(PathBuf::from(path.trim()));
+    }
+    if let Some(format) = line.strip_prefix("[fmt]") {
+        return Event::Format(format.trim().to_string());
     }
     Event::Log(line.to_string())
 }
@@ -432,7 +437,7 @@ mod tests {
             synced_lyrics: true,
         };
         let args = build_args(&req, &tools).join(" ");
-        assert!(args.contains("-f ba[acodec^=mp4a]/ba/b -x --audio-format m4a -o .dropdl-abc.%(ext)s --"));
+        assert!(args.contains("-f ba[acodec^=mp4a]/ba/b -x --audio-format m4a --print after_move:[fmt]%(format_id)s -o .dropdl-abc.%(ext)s --"));
         assert!(!args.contains("--embed") && !args.contains("--ppa") && !args.contains("--parse-metadata"));
     }
 
@@ -461,6 +466,7 @@ mod tests {
             Event::Progress { frac, item, .. } => assert!(frac.is_none() && item.is_none()),
             _ => panic!(),
         }
+        assert!(matches!(parse_line("[fmt]141"), Event::Format(f) if f == "141"));
     }
 }
 

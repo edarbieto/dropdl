@@ -238,6 +238,8 @@ mod tests {
             tracks: Vec::new(),
             discs: 1,
             mb: None,
+            artist_sort: None,
+            genre: None,
         };
         let track = |title: &str, artist: &str, duration: u32, video_id: &str| Track {
             title: title.into(),
@@ -248,6 +250,8 @@ mod tests {
             video_id: Some(video_id.into()),
             mb_recording: None,
             mb_artists: Vec::new(),
+            credit: None,
+            credit_sort: None,
         };
         let mut lines = Vec::new();
         let mut log = |l: String| {

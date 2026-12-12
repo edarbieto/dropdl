@@ -3,6 +3,9 @@
 ## Unreleased
 
 - **Synced lyrics** can be turned off, for players that show the timestamps as text, such as iPods. Lyrics are then embedded as plain text. It applies to new downloads.
+- The Artist tag is one line with the full credit, such as "Daft Punk feat. Pharrell Williams": players that read only one artist, such as iPods, no longer drop the featured ones. Each artist is still in the Artists tag.
+- More albums match MusicBrainz: titles with hidden tracks or stylized characters ("K@#ø%!") are recognized, and dropped connections are retried.
+- New tags: a genre and artist sort names (both from MusicBrainz), and dropdl's own `DROPDL_ID` and `DROPDL_FORMAT` (the song's YouTube Music id and the source audio format).
 
 ## 0.4.0 (2026-12-12)
 

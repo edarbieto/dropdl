@@ -35,6 +35,10 @@ pub struct Album {
     pub tracks: Vec<Track>,
     pub discs: u32,
     pub mb: Option<MbIds>,
+    /// Sort name of the album artist (MusicBrainz).
+    pub artist_sort: Option<String>,
+    /// One genre: iPods and iTunes take only one.
+    pub genre: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -50,6 +54,26 @@ pub struct Track {
     pub mb_recording: Option<String>,
     /// MusicBrainz IDs of the track artists.
     pub mb_artists: Vec<String>,
+    /// MusicBrainz's artist credit as one line, with its join phrases
+    /// ("Daft Punk feat. Pharrell Williams").
+    pub credit: Option<String>,
+    /// The same credit with sort names ("Daft Punk feat. Williams, Pharrell").
+    pub credit_sort: Option<String>,
+}
+
+impl Track {
+    /// The Artist tag: one line, because players such as iPods read only the
+    /// first of several values. MusicBrainz's credit, else "A, B & C".
+    pub fn artist_line(&self) -> String {
+        if let Some(credit) = &self.credit {
+            return credit.clone();
+        }
+        match self.artists.split_last() {
+            Some((last, [])) => last.clone(),
+            Some((last, rest)) => format!("{} & {last}", rest.join(", ")),
+            None => String::new(),
+        }
+    }
 }
 
 /// What a YouTube Music link points to.
@@ -176,6 +200,21 @@ pub fn fixture(name: &str) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn artist_lines() {
+        let mut track = crate::ytm::fixture_album("ram").tracks.remove(0);
+        let line = |track: &Track, artists: &[&str]| {
+            let mut t = track.clone();
+            t.artists = artists.iter().map(|a| a.to_string()).collect();
+            t.artist_line()
+        };
+        assert_eq!(line(&track, &["A"]), "A");
+        assert_eq!(line(&track, &["A", "B"]), "A & B");
+        assert_eq!(line(&track, &["A", "B", "C"]), "A, B & C");
+        track.credit = Some("A feat. B".into());
+        assert_eq!(line(&track, &["A", "B"]), "A feat. B");
+    }
 
     #[test]
     fn links() {

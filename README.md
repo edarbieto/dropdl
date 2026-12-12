@@ -58,7 +58,7 @@ On a result, **➡** opens an album, artist or playlist so you can pick single s
         cover.jpg
   ```
 
-  Each track gets complete tags (artist, album, track and disc number, year), the album cover and lyrics (synced when available, or plain for players that show the timestamps as text). An artist link downloads all their albums, singles and EPs. Tracks you already have are skipped, so pasting an album again only fetches what is missing.
+  Each track gets complete tags (artist, album, track and disc number, year, genre), the album cover and lyrics (synced when available, or plain for players that show the timestamps as text). An artist link downloads all their albums, singles and EPs. Tracks you already have are skipped, so pasting an album again only fetches what is missing.
 
 To get only the audio of a video (or a video from a music site), switch the mode from **Auto** to **Audio** or **Video**.
 

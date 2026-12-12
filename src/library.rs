@@ -381,9 +381,10 @@ fn download(
     let dir = &req.out_dir;
     std::fs::create_dir_all(dir).map_err(|e| format!("{}: {e}", dir.display()))?;
     let prefix = req.template.as_deref().and_then(|t| t.strip_suffix("%(ext)s")).unwrap_or_default();
-    let mut file = None;
+    let (mut file, mut format) = (None, None);
     let result = job::run(req, tools, pid, |event| match event {
         Event::Done(p) => file = Some(p),
+        Event::Format(f) => format = Some(f),
         other => on_event(other),
     });
     let file = match (result, file) {
@@ -401,7 +402,7 @@ fn download(
         let url = album.cover_url.as_deref()?;
         tags::fetch_cover(url).map_err(|e| on_event(Event::Log(e))).ok()
     });
-    if let Err(e) = tags::write(&file, album, track, cover.as_deref(), lyrics.as_deref()) {
+    if let Err(e) = tags::write(&file, album, track, cover.as_deref(), lyrics.as_deref(), format.as_deref()) {
         on_event(Event::Log(format!("tags not written: {e}")));
     }
     if let Err(e) = std::fs::rename(&file, path) {
@@ -626,6 +627,10 @@ mod e2e {
         assert_eq!((tag.track(), tag.track_total()), (Some(1), Some(13)));
         assert_eq!(tag.pictures().len(), 1);
         assert!(tag.get_string(ItemKey::Lyrics).is_some(), "no lyrics");
+        assert_eq!(tag.get_string(ItemKey::Genre), Some("Electronic"));
+        let (id, format) = tags::read_own(&path);
+        assert_eq!(id.as_deref(), Some("zKSsP2084nU"));
+        assert!(format.is_some_and(|f| f.starts_with("14")), "format id");
         assert!(path.with_file_name("cover.jpg").exists());
         let leftovers = std::fs::read_dir(path.parent().unwrap()).unwrap().flatten();
         assert!(leftovers.into_iter().all(|e| !e.file_name().to_string_lossy().starts_with(".dropdl-")));
