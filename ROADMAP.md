@@ -79,7 +79,9 @@ Design: [docs/music-library.md](docs/music-library.md#search).
 - [ ] The first real update, from an installed v0.3.1 that Chrome downloaded (quarantined) to the next release
 - [ ] Windows: the search checks, the self-update, the release size and the rest of the open v0.3.0 Windows testing
 
-## v0.4: macOS and Linux
+## v0.4: macOS and Linux (v0.4.0 published 2026-12-12)
+
+Published on [GitHub Releases](https://github.com/edarbieto/dropdl/releases/tag/v0.4.0). A `v0.4.0-rc.1` pre-release tried the Linux release build first: the binary from `ubuntu-22.04` needs glibc 2.35, links only glibc's libraries and passed its checksum and provenance checks.
 
 Design: [docs/platforms.md](docs/platforms.md).
 
