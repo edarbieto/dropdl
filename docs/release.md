@@ -51,7 +51,7 @@ Windows Defender (`MpCmdRun -Scan -ScanType 3`) found no threats in G, G+UPX or 
 Releases are built by GitHub Actions from a version tag, never from a local machine:
 
 - `.github/workflows/ci.yml` runs `cargo test` on Windows and macOS for every push to `master` and every pull request.
-- `.github/workflows/release.yml` runs on a `v*` tag. On `windows-latest` and `macos-14` (arm64) it checks that the tag matches the `Cargo.toml` version, runs `cargo test` and the release scripts (`scripts/build-release.ps1`, `scripts/bundle-macos.sh`; both fail on a non-system library). A last job adds `THIRD-PARTY-LICENSES.txt` and `SHA256SUMS.txt`, records [build provenance](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) for both binaries, and creates a **draft** release with the version's `CHANGELOG.md` section as notes.
+- `.github/workflows/release.yml` runs on a `v*` tag. On `windows-latest` and `macos-15` (arm64) it checks that the tag matches the `Cargo.toml` version, runs `cargo test` and the release scripts (`scripts/build-release.ps1`, `scripts/bundle-macos.sh`; both fail on a non-system library). A last job adds `THIRD-PARTY-LICENSES.txt` and `SHA256SUMS.txt`, records [build provenance](https://docs.github.com/actions/security-for-github-actions/using-artifact-attestations) for both binaries, and creates a **draft** release with the version's `CHANGELOG.md` section as notes.
 
 Both workflows pin the Rust version (`RUST_VERSION`), so sizes stay comparable; bump it on purpose.
 

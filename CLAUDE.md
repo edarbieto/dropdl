@@ -20,7 +20,7 @@ dropdl is a minimal egui desktop app (Windows and macOS) that downloads media fr
 - **Plan, then execute.** For anything beyond a small fix, first write a short plan (files to change, tests, docs, open decisions) and wait for the user's go-ahead. Then implement it, run the tests, and update the docs in the same change.
 - **Spike before designing on assumptions.** When behavior of an external service or tool is unknown, check it with a quick experiment and record the result (e.g. `docs/music-library.md`, Spike results).
 - **Ask only when something is unclear** or is a genuine decision (trade-offs, scope, naming the user cares about). Otherwise pick the sensible default, say so, and proceed. Offer a recommended option when asking.
-- **Current work:** v0.3.1 (music search) is in progress on `feature/music-search`; v0.3.0 is published. Open: the Windows testing skipped for v0.3.0 (ROADMAP), then the "Next" items. Every change goes through a branch and a pull request; releases are built by `.github/workflows/release.yml` from a tag (`docs/release.md`). The music library design and spike results stay in `docs/music-library.md`.
+- **Current work:** v0.3.1 (music search, self-update) is published. Open: the Windows testing skipped for v0.3.0 and v0.3.1, the first real self-update (ROADMAP), Linux (v0.4), then the "Next" items. Every change goes through a branch and a pull request; releases are built by `.github/workflows/release.yml` from a tag (`docs/release.md`). The music library design and spike results stay in `docs/music-library.md`.
 
 ## Layout
 

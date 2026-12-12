@@ -20,7 +20,7 @@ jobs:
         include:
           - os: windows-latest
             file: dropdl-windows-x64.exe
-          - os: macos-14
+          - os: macos-15
             file: dropdl-macos-arm64.zip
     runs-on: ${{ matrix.os }}
     steps:

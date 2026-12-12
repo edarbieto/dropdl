@@ -328,10 +328,10 @@ pub fn test_cookies(ytdlp: &Path, mut log: impl FnMut(String)) -> Result<usize, 
         log(line.clone());
     }
     for line in &lines {
-        if let Some(rest) = line.trim().strip_prefix("Extracted ") {
-            if let Some(n) = rest.split_whitespace().next().and_then(|n| n.parse().ok()) {
-                return Ok(n);
-            }
+        if let Some(rest) = line.trim().strip_prefix("Extracted ")
+            && let Some(n) = rest.split_whitespace().next().and_then(|n| n.parse().ok())
+        {
+            return Ok(n);
         }
     }
     let err = last_error(&lines).unwrap_or_else(|| "could not read cookies".into());
