@@ -15,10 +15,10 @@ pub struct AppDirs {
 
 /// Resolves and creates the folders. `DROPDL_HOME` overrides the location.
 pub fn resolve() -> AppDirs {
-    if let Some(home) = std::env::var_os("DROPDL_HOME") {
-        if let Some(dirs) = prepare(Path::new(&home), true) {
-            return dirs;
-        }
+    if let Some(home) = std::env::var_os("DROPDL_HOME")
+        && let Some(dirs) = prepare(Path::new(&home), true)
+    {
+        return dirs;
     }
     if let Some(dirs) = exe_dir().and_then(|dir| prepare(&dir, true)) {
         return dirs;

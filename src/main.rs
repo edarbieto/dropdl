@@ -809,13 +809,12 @@ impl App {
             {
                 open_path(&self.settings.out_dir);
             }
-            if ui.small_button("Change…").clicked() {
-                if let Some(dir) = rfd::FileDialog::new()
+            if ui.small_button("Change…").clicked()
+                && let Some(dir) = rfd::FileDialog::new()
                     .set_directory(&self.settings.out_dir)
                     .pick_folder()
-                {
-                    self.settings.out_dir = dir;
-                }
+            {
+                self.settings.out_dir = dir;
             }
         });
         let library = library::root(&self.settings.out_dir);
@@ -1171,10 +1170,10 @@ impl eframe::App for App {
                     _ => None,
                 })
             });
-            if let Some(text) = pasted {
-                if !self.enqueue(&text) {
-                    self.input = text;
-                }
+            if let Some(text) = pasted
+                && !self.enqueue(&text)
+            {
+                self.input = text;
             }
         }
         self.schedule(&ctx);
