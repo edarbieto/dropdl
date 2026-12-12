@@ -26,8 +26,8 @@ Alternatives that were rejected:
 | yt-dlp in `bin/` | `yt-dlp.exe` | `yt-dlp/yt-dlp_macos` + `yt-dlp/_internal/` | `yt-dlp/yt-dlp_linux` + `yt-dlp/_internal/` |
 | Cancel | `taskkill /T /F` on the yt-dlp process tree | yt-dlp runs in its own process group (`process_group(0)`); `kill -KILL -<pgid>` | as on macOS |
 | Show in folder | `explorer /select,` | `open -R` | `xdg-open` on the folder (the file isn't selected) |
-| Song preview | ffmpeg to WAV, then PowerShell's `Media.SoundPlayer` (untested) | `afplay` | ffmpeg to WAV, then the first of `pw-play`, `paplay`, `aplay` on `PATH` |
-| Update dropdl | renames the running exe to `.dropdl-old`, puts the new one in its place (untested) | `ditto` and `codesign --verify`, renames the `.app` to `.dropdl-old`, `open -n` | as on Windows (untested) |
+| Song preview | ffmpeg to WAV, then PowerShell's `Media.SoundPlayer` | `afplay` | ffmpeg to WAV, then the first of `pw-play`, `paplay`, `aplay` on `PATH` |
+| Update dropdl | renames the running exe to `.dropdl-old`, puts the new one in its place (v0.3.1 → v0.4.0 confirmed December 2026) | `ditto` and `codesign --verify`, renames the `.app` to `.dropdl-old`, `open -n` | as on Windows (untested) |
 | CJK fallback fonts | `msyh.ttc`, `malgun.ttf` | `Hiragino Sans GB.ttc`, `AppleSDGothicNeo.ttc` | `NotoSansCJK-Regular.ttc` in the Arch, Debian/Ubuntu or Fedora folder |
 | Paste hint | Ctrl+V | ⌘V (egui maps both to `Event::Paste`) | Ctrl+V |
 | `tools::command()` | sets `CREATE_NO_WINDOW` | plain `Command` | plain `Command` |
