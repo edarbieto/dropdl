@@ -20,7 +20,7 @@ dropdl is a minimal egui desktop app (Windows, macOS and Linux) that downloads m
 - **Plan, then execute.** For anything beyond a small fix, first write a short plan (files to change, tests, docs, open decisions) and wait for the user's go-ahead. Then implement it, run the tests, and update the docs in the same change.
 - **Spike before designing on assumptions.** When behavior of an external service or tool is unknown, check it with a quick experiment and record the result (e.g. `docs/music-library.md`, Spike results).
 - **Ask only when something is unclear** or is a genuine decision (trade-offs, scope, naming the user cares about). Otherwise pick the sensible default, say so, and proceed. Offer a recommended option when asking.
-- **Current work:** v0.4.0 (Linux support) is published. Windows passed its manual checks and the first real self-update (v0.3.1 → v0.4.0). Open: the macOS self-update from a quarantined copy, the Windows e2e tests, the open Linux checks (ROADMAP), then the "Next" items: the music library work agreed in December 2026 (lyrics switch, tags, library rebuild; decisions in ROADMAP). Every change goes through a branch and a pull request; releases are built by `.github/workflows/release.yml` from a tag (`docs/release.md`). The music library design and spike results stay in `docs/music-library.md`.
+- **Current work:** v0.4.0 (Linux support) is published. Windows passed its manual checks and the first real self-update (v0.3.1 → v0.4.0). Open: the macOS self-update from a quarantined copy, the Windows e2e tests, the open Linux checks (ROADMAP), then the "Next" items. The music library work agreed in December 2026 (lyrics switch, tags, library rebuild, metadata refresh; decisions in ROADMAP) is done and goes out as v0.5.0. Every change goes through a branch and a pull request; releases are built by `.github/workflows/release.yml` from a tag (`docs/release.md`). The music library design and spike results stay in `docs/music-library.md`.
 
 ## Layout
 
@@ -29,7 +29,7 @@ src/main.rs    UI (eframe/egui), app state, message handling, job scheduling
 src/job.rs     URL classification, yt-dlp argument building, process run + output parsing, cookie test
 src/tools.rs   tool sources per platform, validation, download and update (into the bin dir)
 src/paths.rs   data folders: bin/ and config/ next to the exe (fallback: per-user data dir; always inside a macOS .app)
-src/library.rs music library downloads: Album Artist/Album (Year)/NN - Title.ext, skip existing, per-track download + tagging
+src/library.rs music library downloads: Album Artist/Album (Year)/NN - Title.ext, skip existing, per-track download + tagging, rebuild, metadata refresh
 src/music.rs   music library metadata: Album/Track, link classification, YouTube Music + MusicBrainz lookup
 src/ytm.rs     YouTube Music innertube client and page parsers, including search
 src/rebuild.rs library rebuild: folder scan, matching each file on YouTube Music, review state
@@ -60,7 +60,7 @@ cargo test                      # offline unit tests
 cargo test -- --ignored --nocapture   # e2e: installs tools + real downloads (network)
 ```
 
-The e2e tests (`install_and_download`, `cancel`, `library::e2e::song`, `library::e2e::search_result`, `library::e2e::artist`, `library::e2e::playlist`) honor `DROPDL_TEST_URLS` (space-separated), `DROPDL_TEST_OUT` and `DROPDL_HOME` (data folder; set it to reuse an existing `bin/` instead of downloading ~400 MB of tools again). Don't run it against the user's real Downloads folder.
+The e2e tests (`install_and_download`, `cancel`, `library::e2e::song`, `library::e2e::search_result`, `library::e2e::artist`, `library::e2e::playlist`, `library::e2e::rebuild`, `library::e2e::refresh`) honor `DROPDL_TEST_URLS` (space-separated), `DROPDL_TEST_OUT` and `DROPDL_HOME` (data folder; set it to reuse an existing `bin/` instead of downloading ~400 MB of tools again). Don't run it against the user's real Downloads folder.
 
 ## Conventions
 
@@ -92,4 +92,5 @@ The e2e tests (`install_and_download`, `cancel`, `library::e2e::song`, `library:
 - `master`'s branch protection requires the CI checks by job name (`test (windows-latest)`, `test (macos-15)`, `test (ubuntu-22.04)`). Renaming a job or changing a runner in `ci.yml` blocks every pull request until the required checks are updated in the repository settings (happened when GitHub retired `macos-14`).
 - lofty 0.25's generic `Tag` can't hold custom keys: `DROPDL_ID`/`DROPDL_FORMAT` go into the format's own tag (`Id3v2Tag`, `Ilst`) in `tags::write`. Their names are read back by later versions, so don't rename them.
 - A library rebuild never modifies the user's files. It only replaces dropdl's own files (`DROPDL_ID`), and only with format 141 audio (`library::better`). It never converts MP3 to M4A (lossy transcode). A library song exists in either format (`library::existing`), so kept MP3s aren't downloaded again as M4A. The rebuild review is saved in dropdl's `config/` (`rebuild-<hash>.json`, after every change, with the search's match and the user's pick and pasted link), never in the scanned folder. Decided December 2026, see ROADMAP.
+- Refresh metadata never loses data: new values win, values the lookup lacks are kept (`library::keep_old`), albums are skipped while MusicBrainz fails (`music::album_checked`), and files move when their path changes unless the new path is taken. Decided December 2026, see ROADMAP.
 - lofty 0.25.4 panics when an MP4 write fails halfway (fatal with `panic = "abort"`), and `TagType::remove_from_path` always fails (opens read-only). `tags::write` tags an in-memory copy and replaces the file via a temp file and a rename; keep it that way.

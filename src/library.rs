@@ -9,7 +9,7 @@ use std::sync::{Arc, Mutex};
 
 use crate::job::{self, AudioFormat, Event, Mode, Request, Tools};
 use crate::music::{self, Album, Link, Track};
-use crate::{lyrics, tags, ytm};
+use crate::{lyrics, rebuild, tags, ytm};
 
 /// Longest file or folder name in bytes, to stay within Windows path limits.
 const MAX_NAME: usize = 120;
@@ -265,32 +265,8 @@ pub fn run_rebuild(
 ) -> Result<(), String> {
     let total = items.len() as u32;
     let mut yt = ytm::Client::new();
-    let mut failed = 0;
-    let mut albums: Vec<(String, Vec<usize>)> = Vec::new();
-    for (i, item) in items.iter().enumerate() {
-        if cancel.load(Ordering::Relaxed) {
-            return Err("cancelled".into());
-        }
-        let id = match &item.album {
-            Some(id) => Some(id.clone()),
-            None => {
-                on_event(Event::Processing("Looking up albums".into()));
-                yt.song_album(&item.video_id).unwrap_or_else(|e| {
-                    on_event(Event::Log(e));
-                    None
-                })
-            }
-        };
-        let Some(id) = id else {
-            on_event(Event::Log(format!("no album found: {}", item.source.display())));
-            failed += 1;
-            continue;
-        };
-        match albums.iter_mut().find(|(a, _)| *a == id) {
-            Some((_, list)) => list.push(i),
-            None => albums.push((id, vec![i])),
-        }
-    }
+    let songs: Vec<Song> = items.iter().map(|i| Song { path: &i.source, video_id: &i.video_id, album: i.album.as_deref() }).collect();
+    let (albums, mut failed) = by_album(&mut yt, &songs, cancel, &mut on_event)?;
 
     for (n, (id, indexes)) in albums.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
@@ -365,6 +341,229 @@ pub fn run_rebuild(
     }
 }
 
+/// A file and its YouTube Music song, for `by_album`.
+struct Song<'a> {
+    path: &'a Path,
+    video_id: &'a str,
+    /// The song's album browse id, when known.
+    album: Option<&'a str>,
+}
+
+/// Album browse ids and the indexes of their songs.
+type AlbumGroups = Vec<(String, Vec<usize>)>;
+
+/// Groups songs (indexes into `songs`) by album, in order of first
+/// appearance, looking up the album of songs without one. Songs without an
+/// album are logged and counted as failed.
+fn by_album(
+    yt: &mut ytm::Client,
+    songs: &[Song],
+    cancel: &AtomicBool,
+    on_event: &mut impl FnMut(Event),
+) -> Result<(AlbumGroups, u32), String> {
+    let mut albums: AlbumGroups = Vec::new();
+    let mut failed = 0;
+    for (i, song) in songs.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("cancelled".into());
+        }
+        let id = match song.album {
+            Some(id) => Some(id.to_string()),
+            None => {
+                on_event(Event::Processing(format!("Looking up albums [{}/{}]", i + 1, songs.len())));
+                yt.song_album(song.video_id).unwrap_or_else(|e| {
+                    on_event(Event::Log(e));
+                    None
+                })
+            }
+        };
+        let Some(id) = id else {
+            on_event(Event::Log(format!("no album found: {}", song.path.display())));
+            failed += 1;
+            continue;
+        };
+        match albums.iter_mut().find(|(a, _)| *a == id) {
+            Some((_, list)) => list.push(i),
+            None => albums.push((id, vec![i])),
+        }
+    }
+    Ok((albums, failed))
+}
+
+/// Looks up the tags, cover and lyrics of the library's MP3 and M4A files
+/// again and rewrites them, without touching the audio. Files with
+/// `DROPDL_ID` use their song; older dropdl files are matched by their tags
+/// (found ones only). Albums whose MusicBrainz lookup fails are left as they
+/// are, and values the new lookup lacks are kept (`keep_old`). A file whose
+/// path changes with the new tags is moved when the new path is free.
+pub fn run_refresh(req: &Request, cancel: &AtomicBool, mut on_event: impl FnMut(Event)) -> Result<(), String> {
+    let root = &req.out_dir;
+    on_event(Event::Processing("Reading the library".into()));
+    let paths: Vec<PathBuf> = rebuild::files(root, cancel).into_iter().filter(|p| rebuild::can_keep(p)).collect();
+    if cancel.load(Ordering::Relaxed) {
+        return Err("cancelled".into());
+    }
+    let total = paths.len() as u32;
+    let mut yt = ytm::Client::new();
+    let mut failed = 0;
+    // Per file: its song, and its DROPDL_FORMAT.
+    let mut found: Vec<(&PathBuf, String, Option<String>, Option<String>)> = Vec::new();
+    for (i, path) in paths.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("cancelled".into());
+        }
+        let source = rebuild::read(path);
+        if let Some(id) = source.own_id.clone() {
+            found.push((path, id, None, source.own_format));
+            continue;
+        }
+        on_event(Event::Processing(format!("Matching older files [{}/{total}]", i + 1)));
+        match rebuild::find(&mut yt, &source) {
+            Ok((rebuild::Match::Found(hit), _)) => match rebuild::video_id(&hit) {
+                Some(id) => found.push((path, id, hit.album.clone(), inferred_format(&source))),
+                None => failed += 1,
+            },
+            Ok(_) => {
+                on_event(Event::Log(format!("not found on YouTube Music, kept as it is: {}", path.display())));
+                on_event(Event::Skipped(path.clone()));
+            }
+            Err(e) => {
+                on_event(Event::Log(format!("{}: {e}", path.display())));
+                failed += 1;
+            }
+        }
+    }
+    let songs: Vec<Song> = found.iter().map(|(path, id, album, _)| Song { path, video_id: id, album: album.as_deref() }).collect();
+    let (albums, no_album) = by_album(&mut yt, &songs, cancel, &mut on_event)?;
+    failed += no_album;
+
+    let mut done = 0;
+    for (n, (id, indexes)) in albums.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("cancelled".into());
+        }
+        on_event(Event::Processing(format!("Looking up album {} of {}", n + 1, albums.len())));
+        let lines = RefCell::new(Vec::new());
+        let album = music::album_checked(&mut yt, id, &|line| lines.borrow_mut().push(line));
+        for line in lines.take() {
+            on_event(Event::Log(line));
+        }
+        let album = match album {
+            Ok((album, false)) => album,
+            Ok((album, true)) => {
+                on_event(Event::Log(format!("MusicBrainz failed, kept as they are for now: {}", album.title)));
+                indexes.iter().for_each(|&i| on_event(Event::Skipped(found[i].0.clone())));
+                done += indexes.len();
+                continue;
+            }
+            Err(e) => {
+                on_event(Event::Log(e));
+                failed += indexes.len() as u32;
+                continue;
+            }
+        };
+        let dir = root.join(album_dir(&album));
+        let (mut cover, mut in_dir) = (None, false);
+        for &i in indexes {
+            if cancel.load(Ordering::Relaxed) {
+                return Err("cancelled".into());
+            }
+            done += 1;
+            let (path, video_id, _, format) = &found[i];
+            let Some(track) = album.tracks.iter().find(|t| t.video_id.as_deref() == Some(video_id.as_str())) else {
+                on_event(Event::Log(format!("not in its album's track list: {}", path.display())));
+                failed += 1;
+                continue;
+            };
+            on_event(Event::Progress { frac: None, item: Some((done as u32, found.len() as u32)), title: track.title.clone() });
+            let old = tags::read_old(path);
+            if album.mb.is_none() && old.musicbrainz {
+                on_event(Event::Log(format!("no MusicBrainz match now, kept as it is: {}", path.display())));
+                on_event(Event::Skipped((*path).clone()));
+                continue;
+            }
+            let result = tag(path, &album, track, format.as_deref(), req.synced_lyrics, &mut cover, Some(&old), &mut on_event)
+                .and_then(|()| move_to_layout(root, path, &dir, &album, track, &mut on_event));
+            match result {
+                Ok(now) => {
+                    in_dir |= now.starts_with(&dir);
+                    on_event(Event::Done(now));
+                }
+                Err(e) => {
+                    on_event(Event::Log(e));
+                    failed += 1;
+                }
+            }
+        }
+        if in_dir {
+            cover_file(&dir, &cover, &mut on_event);
+        }
+    }
+    match failed {
+        0 => Ok(()),
+        n => Err(format!("{n} of {total} files failed (see Log)")),
+    }
+}
+
+fn ext_of(path: &Path) -> String {
+    path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default()
+}
+
+/// `DROPDL_FORMAT` for a dropdl file from before the tag: M4As copy
+/// YouTube's AAC, so their bitrate tells 140 from 141; MP3s were re-encoded.
+fn inferred_format(source: &rebuild::Source) -> Option<String> {
+    let m4a = ext_of(&source.path) == "m4a";
+    let kbps = source.kbps.filter(|_| m4a)?;
+    Some(if kbps < rebuild::LOW_KBPS { "140" } else { "141" }.into())
+}
+
+/// Moves a file to its path in the library layout when its tags changed it,
+/// and removes the folders that leaves empty. A path taken by another file
+/// keeps the file where it is. Returns where the file is.
+fn move_to_layout(
+    root: &Path,
+    path: &Path,
+    dir: &Path,
+    album: &Album,
+    track: &Track,
+    on_event: &mut impl FnMut(Event),
+) -> Result<PathBuf, String> {
+    let target = dir.join(file_name(album, track, &ext_of(path)));
+    if target == path {
+        return Ok(target);
+    }
+    // Only the case changed: the same file on Windows and macOS.
+    let same = target.to_string_lossy().to_lowercase() == path.to_string_lossy().to_lowercase();
+    if !same && let Some(other) = existing(dir, album, track) {
+        on_event(Event::Log(format!("{} is taken, kept where it is: {}", other.display(), path.display())));
+        return Ok(path.to_path_buf());
+    }
+    std::fs::create_dir_all(dir).and_then(|()| std::fs::rename(path, &target)).map_err(|e| format!("{}: {e}", target.display()))?;
+    on_event(Event::Log(format!("moved: {} → {}", path.display(), target.display())));
+    remove_empty_dirs(root, path.parent().unwrap_or(root));
+    Ok(target)
+}
+
+/// Removes `dir` and its parents up to `root` while they hold nothing but a
+/// `cover.jpg`.
+fn remove_empty_dirs(root: &Path, dir: &Path) {
+    let mut dir = dir.to_path_buf();
+    while dir != root && dir.starts_with(root) {
+        let Ok(entries) = std::fs::read_dir(&dir) else { return };
+        let names: Vec<_> = entries.flatten().map(|e| e.file_name()).collect();
+        if names.iter().any(|n| n != "cover.jpg") {
+            return;
+        }
+        if !names.is_empty() && std::fs::remove_file(dir.join("cover.jpg")).is_err() {
+            return;
+        }
+        if std::fs::remove_dir(&dir).is_err() {
+            return;
+        }
+        dir.pop();
+    }
+}
+
 /// Copies a file into the album folder under a temporary name, tags it and
 /// renames it. The original is never changed.
 fn keep(
@@ -385,7 +584,7 @@ fn keep(
     let result = std::fs::create_dir_all(dir)
         .and_then(|()| std::fs::copy(source, &tmp))
         .map_err(|e| format!("{}: {e}", tmp.display()))
-        .and_then(|_| tag(&tmp, album, track, Some(tags::FROM_FILE), synced_lyrics, cover, on_event))
+        .and_then(|_| tag(&tmp, album, track, Some(tags::FROM_FILE), synced_lyrics, cover, None, on_event))
         .and_then(|()| std::fs::rename(&tmp, &path).map_err(|e| format!("{}: {e}", path.display())));
     if result.is_err() {
         let _ = std::fs::remove_file(&tmp);
@@ -610,7 +809,7 @@ fn download(
         }
     };
 
-    if let Err(e) = tag(&file, album, track, format.as_deref(), req.synced_lyrics, cover, on_event) {
+    if let Err(e) = tag(&file, album, track, format.as_deref(), req.synced_lyrics, cover, None, on_event) {
         on_event(Event::Log(format!("tags not written: {e}")));
     }
     if let Err(e) = std::fs::rename(&file, path) {
@@ -622,6 +821,10 @@ fn download(
 }
 
 /// Finds the lyrics, fetches the cover once per album and writes the tags.
+/// Looks up lyrics and the cover (fetched once per album, in `cover`) and
+/// writes every tag. `old` holds a file's earlier values, kept when the new
+/// lookup lacks them (a metadata refresh).
+#[allow(clippy::too_many_arguments)]
 fn tag(
     file: &Path,
     album: &Album,
@@ -629,6 +832,7 @@ fn tag(
     format: Option<&str>,
     synced_lyrics: bool,
     cover: &mut Option<Option<Vec<u8>>>,
+    old: Option<&tags::Old>,
     on_event: &mut impl FnMut(Event),
 ) -> Result<(), String> {
     on_event(Event::Processing("Lyrics".into()));
@@ -638,7 +842,29 @@ fn tag(
         let url = album.cover_url.as_deref()?;
         tags::fetch_cover(url).map_err(|e| on_event(Event::Log(e))).ok()
     });
-    tags::write(file, album, track, cover.as_deref(), lyrics.as_deref(), format)
+    let Some(old) = old else {
+        return tags::write(file, album, track, cover.as_deref(), lyrics.as_deref(), format);
+    };
+    let (album, lyrics, cover) = keep_old(album, lyrics, cover.as_deref(), old, synced_lyrics);
+    tags::write(file, &album, track, cover, lyrics.as_deref(), format)
+}
+
+/// New values win; a genre, lyrics or cover the new lookup lacks is kept from
+/// the file. Kept synced lyrics lose their timestamps when synced lyrics are off.
+fn keep_old<'a>(
+    album: &Album,
+    lyrics: Option<String>,
+    cover: Option<&'a [u8]>,
+    old: &'a tags::Old,
+    synced_lyrics: bool,
+) -> (Album, Option<String>, Option<&'a [u8]>) {
+    let mut album = album.clone();
+    album.genre = album.genre.or_else(|| old.genre.clone());
+    let old_lyrics = || {
+        let text = old.lyrics.clone()?;
+        Some(if synced_lyrics { text } else { lyrics::strip_timestamps(&text) }).filter(|t| !t.trim().is_empty())
+    };
+    (album, lyrics.or_else(old_lyrics), cover.or(old.cover.as_deref()))
 }
 
 fn cover_file(dir: &Path, cover: &Option<Option<Vec<u8>>>, on_event: &mut impl FnMut(Event)) {
@@ -665,6 +891,71 @@ mod tests {
     use super::*;
     use crate::music::fixture;
     use crate::{musicbrainz, ytm::fixture_album};
+
+    #[test]
+    fn refresh_keeps_what_the_lookup_lacks() {
+        let mut album = fixture_album("ram");
+        album.genre = None;
+        let old = tags::Old {
+            genre: Some("Disco".into()),
+            lyrics: Some("[00:01.00] La\n[00:02.00] Lo".into()),
+            cover: Some(vec![1, 2]),
+            musicbrainz: false,
+        };
+        let (a, lyrics, cover) = keep_old(&album, None, None, &old, true);
+        assert_eq!((a.genre.as_deref(), lyrics.as_deref(), cover), (Some("Disco"), old.lyrics.as_deref(), Some(&[1u8, 2][..])));
+        // Synced lyrics off: kept lyrics lose their timestamps.
+        assert_eq!(keep_old(&album, None, None, &old, false).1.as_deref(), Some("La\nLo"));
+        // New values win.
+        album.genre = Some("Electronic".into());
+        let (a, lyrics, cover) = keep_old(&album, Some("New".into()), Some(&[3]), &old, true);
+        assert_eq!((a.genre.as_deref(), lyrics.as_deref(), cover), (Some("Electronic"), Some("New"), Some(&[3u8][..])));
+    }
+
+    #[test]
+    fn inferred_formats() {
+        let source = |path: &str, kbps| rebuild::Source { path: path.into(), kbps: Some(kbps), ..Default::default() };
+        assert_eq!(inferred_format(&source("a.m4a", 129)).as_deref(), Some("140"));
+        assert_eq!(inferred_format(&source("a.M4A", 255)).as_deref(), Some("141"));
+        assert_eq!(inferred_format(&source("a.mp3", 129)), None);
+    }
+
+    #[test]
+    fn refresh_moves_to_the_layout() {
+        let root = std::env::temp_dir().join("dropdl-library-move");
+        let _ = std::fs::remove_dir_all(&root);
+        let album = fixture_album("ram");
+        let track = &album.tracks[0];
+        let dir = root.join(album_dir(&album));
+        let old_dir = root.join("Daft Punk/Random Access Memories (2012)");
+        std::fs::create_dir_all(&old_dir).unwrap();
+        let old = old_dir.join("1 - Give Life Back.m4a");
+        std::fs::write(&old, b"a").unwrap();
+        std::fs::write(old_dir.join("cover.jpg"), b"c").unwrap();
+        let mut logs = Vec::new();
+        let mut log = |e| {
+            if let Event::Log(l) = e {
+                logs.push(l)
+            }
+        };
+        let moved = move_to_layout(&root, &old, &dir, &album, track, &mut log).unwrap();
+        assert_eq!(moved, dir.join(file_name(&album, track, "m4a")));
+        assert!(moved.exists() && !old_dir.exists(), "the old folder held only a cover");
+        assert!(root.join("Daft Punk").exists());
+        // In place: nothing to do.
+        assert_eq!(move_to_layout(&root, &moved, &dir, &album, track, &mut log).unwrap(), moved);
+        // Taken (in either format): the file stays where it is.
+        std::fs::create_dir_all(&old_dir).unwrap();
+        let other = old_dir.join("copy.mp3");
+        std::fs::write(&other, b"b").unwrap();
+        std::fs::write(old_dir.join("notes.txt"), b"n").unwrap();
+        assert_eq!(move_to_layout(&root, &other, &dir, &album, track, &mut log).unwrap(), other);
+        assert!(other.exists() && logs.last().unwrap().contains("is taken"));
+        // A folder with other files stays.
+        std::fs::remove_file(&other).unwrap();
+        remove_empty_dirs(&root, &old_dir);
+        assert!(old_dir.join("notes.txt").exists());
+    }
 
     #[test]
     fn better_audio() {
@@ -846,6 +1137,67 @@ mod e2e {
         assert_eq!(files.len(), 1);
         assert!(files[0].to_string_lossy().ends_with("Motherboard.m4a"));
         assert!(lofty::read_from_path(&files[0]).unwrap().primary_tag().is_some());
+    }
+
+    /// A download turned into an older dropdl file (no DROPDL_ID, genre,
+    /// lyrics or cover, in another folder) gets all of it back, in its folder.
+    #[test]
+    #[ignore]
+    fn refresh() {
+        let tools = crate::job::e2e::install_tools();
+        let root = crate::job::e2e::out_dir().join("refresh");
+        let _ = std::fs::remove_dir_all(&root);
+        let mut req = Request {
+            url: "https://music.youtube.com/watch?v=zKSsP2084nU".into(),
+            mode: Mode::Audio,
+            audio_format: AudioFormat::M4a,
+            out_dir: root.clone(),
+            browser: None,
+            template: None,
+            synced_lyrics: true,
+        };
+        let mut files = Vec::new();
+        let result = run(&req, &tools, &Arc::default(), &AtomicBool::new(false), |e| {
+            if let Event::Done(p) = e {
+                files.push(p);
+            }
+        });
+        assert!(result.is_ok(), "{result:?}");
+        let path = files.pop().unwrap();
+
+        let mut album = ytm::Client::new().album("MPREb_K8qWMWVqXGi").unwrap();
+        album.genre = None;
+        let mut track = album.tracks[0].clone();
+        track.video_id = None;
+        tags::write(&path, &album, &track, None, None, None).unwrap();
+        let old_dir = root.join("Daft Punk/Old");
+        std::fs::create_dir_all(&old_dir).unwrap();
+        let old = old_dir.join("1 - Give Life Back to Music.m4a");
+        std::fs::rename(&path, &old).unwrap();
+        assert_eq!(tags::read_own(&old), (None, None));
+
+        req.synced_lyrics = false;
+        let refresh = || {
+            let mut done = Vec::new();
+            let result = run_refresh(&req, &AtomicBool::new(false), |e| match e {
+                Event::Done(p) => done.push(p),
+                Event::Log(l) => println!("{l}"),
+                Event::Skipped(p) => panic!("skipped: {}", p.display()),
+                _ => {}
+            });
+            assert!(result.is_ok(), "{result:?}");
+            done
+        };
+        assert_eq!(refresh(), std::slice::from_ref(&path));
+        assert!(!old_dir.exists());
+        assert_eq!(tags::read_own(&path), (Some("zKSsP2084nU".into()), Some("140".into())));
+        let now = tags::read_old(&path);
+        assert!(now.genre.is_some() && now.cover.is_some() && now.musicbrainz, "{now:?}");
+        let lyrics = now.lyrics.expect("lyrics");
+        assert!(!lyrics.contains("[00:"), "synced lyrics are off");
+        // Again: found by its DROPDL_ID, nothing moves.
+        assert_eq!(refresh(), std::slice::from_ref(&path));
+        println!("OK {}", path.display());
     }
 
     #[test]

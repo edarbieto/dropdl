@@ -146,6 +146,19 @@ The text box searches YouTube Music when its text isn't a link (`job::parse_url`
 
 **Replace lower-quality dropdl files** (shown when there are such files; needs Firefox connected): dropdl files whose `DROPDL_FORMAT` isn't `141` (or `file`), and older dropdl downloads without own tags, which are M4As in the library below 160 kbps. Each is downloaded again next to itself, in its own format, and replaces it only when the new audio is format 141 (`library::better`); otherwise the file is kept and the Log says why. These are the only files a rebuild ever replaces.
 
+## Refresh metadata
+
+**Refresh metadata** (next to the library folder) looks up the tags, cover and lyrics of every MP3 and M4A in the library again (`library::run_refresh`), as one queue job. The audio is never changed. It completes files downloaded before a tag existed (genre, sort names, `DROPDL_*`), applies the **Synced lyrics** setting to existing files, and picks up what MusicBrainz or LRCLIB added since.
+
+- Files with `DROPDL_ID` use their song. Older dropdl files are matched by their own tags with the rebuild's matching (`rebuild::find`), and only found ones are refreshed; they get `DROPDL_ID`, and M4As a `DROPDL_FORMAT` read from their bitrate (below 160 kbps is 140, else 141). MP3s were re-encoded, so they get none.
+- Songs are grouped by album, and each album is looked up once (YouTube Music and MusicBrainz).
+- Nothing is lost (decided December 2026):
+  - when MusicBrainz fails (an error such as a 503, not "no match"), the album's files are skipped and keep their tags, for a later refresh;
+  - a file tagged from MusicBrainz that no longer matches is skipped too;
+  - new values win, and a genre, lyrics or cover the new lookup lacks is kept from the file (kept synced lyrics lose their timestamps when Synced lyrics is off).
+- When the new tags change a file's path (year, track number, album artist), the file moves to the new path, and folders left with nothing but a `cover.jpg` are removed. A path taken by another file, in either format, keeps the file where it is (logged).
+- The job shows `✔ Refresh metadata — 120 tracks (3 skipped)`; skipped files and the reason are in the Log.
+
 ## Settings
 
 Kept to the minimum:

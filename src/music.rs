@@ -177,13 +177,28 @@ fn fold_accent(c: char) -> char {
 /// Fetches an album and refines it with MusicBrainz. MusicBrainz problems
 /// are logged and never fail the album.
 pub fn album(yt: &mut ytm::Client, browse_id: &str, log: &impl Fn(String)) -> Result<Album, String> {
+    album_checked(yt, browse_id, log).map(|(album, _)| album)
+}
+
+/// `album`, also saying whether MusicBrainz failed (an error such as a 503,
+/// not "no match"): a metadata refresh then keeps the files as they are.
+pub fn album_checked(yt: &mut ytm::Client, browse_id: &str, log: &impl Fn(String)) -> Result<(Album, bool), String> {
     let mut album = yt.album(browse_id)?;
-    match musicbrainz::find(&album) {
-        Ok(Some(release)) => musicbrainz::apply(&mut album, &release),
-        Ok(None) => log(format!("MusicBrainz: no match for \"{}\", using YouTube Music data", album.title)),
-        Err(e) => log(e),
-    }
-    Ok(album)
+    let failed = match musicbrainz::find(&album) {
+        Ok(Some(release)) => {
+            musicbrainz::apply(&mut album, &release);
+            false
+        }
+        Ok(None) => {
+            log(format!("MusicBrainz: no match for \"{}\", using YouTube Music data", album.title));
+            false
+        }
+        Err(e) => {
+            log(e);
+            true
+        }
+    };
+    Ok((album, failed))
 }
 
 /// The albums a link stands for, as browse ids: one for a song or an album,
