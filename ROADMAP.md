@@ -100,19 +100,21 @@ Design: [docs/platforms.md](docs/platforms.md).
 - [ ] Intel Mac test, or a universal binary
 - [x] CI builds on GitHub Actions (release artifacts built from the tagged commit, with checksums and build provenance), Linux included
 
-## Next
+## v0.5: music library upkeep (v0.5.0, December 2026)
 
-Music library (agreed December 2026, one branch each, in this order):
+Agreed December 2026, one branch each. Design: [docs/music-library.md](docs/music-library.md#rebuild-from-a-folder).
 
 - [x] **Synced lyrics** switch: off embeds plain lyrics, for players that show timestamps as text (iPods)
 - [x] Tags: Artist as one string with MusicBrainz's join phrases ("Daft Punk feat. Pharrell Williams"; iPods read only the first of several values) plus the multi-value Artists tag; artist sort names; one genre (the release group's most voted, else the artist's; iPods take one genre); a dropdl tag with the YouTube Music id and the audio format (140/141), instead of a database file that goes stale when files move
 - [x] Rebuild a library from a folder: scan recursively, match each song on YouTube Music, review, then queue; originals are never changed. Song granularity. Option to overwrite dropdl files in a lower format (140 → 141 after getting Premium). Decided: "Keep my audio, replace the tags" is the default (MP3/M4A only, found matches only), probable matches start unchecked, only dropdl files are ever replaced, no MP3 → M4A conversion (it loses quality), and a song exists in either format
+- [x] **Refresh metadata** for files downloaded before a feature existed (e.g. lyrics), or when LRCLIB or MusicBrainz have more data later. Decided: new values win, values the lookup lacks are kept, albums are skipped while MusicBrainz fails, and files move when their path changes (unless the new path is taken)
+
+## Next
 
 - [ ] Clearer error messages for common failures (login required, geo-blocked, rate-limited), with a hint to connect Firefox
 - [ ] "Retry" button on failed items
 - [ ] Show the total size and speed of the current download
 - [ ] Better names for YouTube Music items without an album (playlist videos, loose songs): uploads repeat the uploader (`Sean Williams - Sean Williams - Where You Left Me (Official Studio Music Video).m4a`); computing the name in dropdl would allow dropping the uploader and "(Official … Video)" suffixes
-- [x] **Refresh metadata** for files downloaded before a feature existed (e.g. lyrics), or when LRCLIB or MusicBrainz have more data later. Decided: new values win, values the lookup lacks are kept, albums are skipped while MusicBrainz fails, and files move when their path changes (unless the new path is taken)
 
 ## Later / maybe
 
