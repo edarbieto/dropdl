@@ -555,7 +555,7 @@ impl App {
                         }
                         Event::Collection(name) => j.collection = name,
                         Event::Log(line) => self.log(line),
-                        Event::Enqueue(_) => {}
+                        Event::Format(_) | Event::Enqueue(_) => {}
                     }
                 }
                 Msg::JobEnd(id, result) => {

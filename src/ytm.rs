@@ -423,6 +423,8 @@ fn parse_album(page: &Value, browse_id: &str) -> Result<Album, String> {
                 video_id: song_id(item),
                 mb_recording: None,
                 mb_artists: Vec::new(),
+                credit: None,
+                credit_sort: None,
             }
         })
         .collect();
@@ -437,6 +439,8 @@ fn parse_album(page: &Value, browse_id: &str) -> Result<Album, String> {
         tracks,
         discs: 1,
         mb: None,
+        artist_sort: None,
+        genre: None,
     })
 }
 

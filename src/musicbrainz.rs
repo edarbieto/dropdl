@@ -24,11 +24,16 @@ pub struct Release {
     pub date: Option<String>,
     pub artists: Vec<Credit>,
     pub discs: Vec<Vec<MbTrack>>,
+    pub genre: Option<String>,
 }
 
 pub struct Credit {
+    /// The name as credited, which can differ from the artist's own.
     pub name: String,
     pub id: String,
+    pub sort_name: String,
+    /// What follows the name in the credit line: " feat. ", " & ", "".
+    pub join: String,
 }
 
 pub struct MbTrack {
@@ -62,7 +67,10 @@ fn get(path: &str, query: &[(&str, &str)]) -> Result<Value, String> {
         }
         match req.call() {
             // 503 means "slow down": the service is busy or requests came too fast.
-            Err(ureq::Error::StatusCode(503)) if attempt < 3 => std::thread::sleep(Duration::from_secs(2 * attempt)),
+            // A busy service also resets connections (December 2026).
+            Err(ureq::Error::StatusCode(503) | ureq::Error::Io(_) | ureq::Error::ConnectionFailed) if attempt < 3 => {
+                std::thread::sleep(Duration::from_secs(2 * attempt))
+            }
             Err(e) => return Err(err(&e)),
             Ok(mut resp) => {
                 let text = resp.body_mut().read_to_string().map_err(|e| err(&e))?;
@@ -95,7 +103,7 @@ pub fn find(album: &Album) -> Result<Option<Release>, String> {
             if tried.contains(&id) {
                 continue;
             }
-            let release = parse_release(&get(&format!("release/{id}"), &[("inc", "recordings+artist-credits+release-groups")])?)?;
+            let release = parse_release(&get(&format!("release/{id}"), &[("inc", "recordings+artist-credits+release-groups+genres")])?)?;
             if matches(album, &release) {
                 return Ok(Some(release));
             }
@@ -147,8 +155,54 @@ fn credits(v: &Value) -> Vec<Credit> {
     let credits = v.as_array().map(Vec::as_slice).unwrap_or_default();
     credits
         .iter()
-        .filter_map(|c| Some(Credit { name: c["name"].as_str()?.to_string(), id: c["artist"]["id"].as_str()?.to_string() }))
+        .filter_map(|c| {
+            Some(Credit {
+                name: c["name"].as_str()?.to_string(),
+                id: c["artist"]["id"].as_str()?.to_string(),
+                sort_name: c["artist"]["sort-name"].as_str().unwrap_or_default().to_string(),
+                join: c["joinphrase"].as_str().unwrap_or_default().to_string(),
+            })
+        })
         .collect()
+}
+
+/// Genre names with acronyms that capitalizing words would spoil.
+const ACRONYMS: [&str; 6] = ["edm", "idm", "ebm", "r&b", "uk", "us"];
+
+/// The album's genre: the release group's most voted, ties broken by the
+/// first artist's votes; the artist's most voted when the album has none.
+fn genre(v: &Value) -> Option<String> {
+    let votes = |genres: &Value| -> Vec<(String, u64)> {
+        let genres = genres.as_array().map(Vec::as_slice).unwrap_or_default();
+        genres.iter().filter_map(|g| Some((g["name"].as_str()?.to_string(), g["count"].as_u64().unwrap_or(0)))).collect()
+    };
+    let album = votes(&v["release-group"]["genres"]);
+    let artist = votes(&v["artist-credit"][0]["artist"]["genres"]);
+    let by_artist = |name: &str| artist.iter().find(|(n, _)| n == name).map_or(0, |(_, c)| *c);
+    let best = if album.is_empty() {
+        artist.iter().max_by_key(|(_, c)| *c)
+    } else {
+        // max_by_key keeps the last of equal keys: reverse, so the response order wins ties.
+        album.iter().rev().max_by_key(|(n, c)| (*c, by_artist(n)))
+    };
+    best.map(|(name, _)| capitalize(name))
+}
+
+/// "french house" → "French House", "synth-pop" → "Synth-Pop", "r&b" → "R&B".
+fn capitalize(genre: &str) -> String {
+    let word = |w: &str| {
+        if ACRONYMS.contains(&w) {
+            return w.to_uppercase();
+        }
+        let mut chars = w.chars();
+        chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
+    };
+    genre.split(' ').map(|w| w.split('-').map(word).collect::<Vec<String>>().join("-")).collect::<Vec<_>>().join(" ")
+}
+
+/// A credit line, with each artist's name from `name`.
+fn credit_line(credits: &[Credit], name: impl Fn(&Credit) -> String) -> String {
+    credits.iter().map(|c| format!("{}{}", name(c), c.join)).collect()
 }
 
 pub fn parse_release(v: &Value) -> Result<Release, String> {
@@ -181,11 +235,12 @@ pub fn parse_release(v: &Value) -> Result<Release, String> {
             .map(str::to_string),
         artists: credits(&v["artist-credit"]),
         discs,
+        genre: genre(v),
     })
 }
 
 /// Same track count, every length within a few seconds, and at least 90% of
-/// the titles equal after normalizing.
+/// the titles equal after normalizing (see [`same_title`]).
 fn matches(album: &Album, release: &Release) -> bool {
     let mb: Vec<&MbTrack> = release.discs.iter().flatten().collect();
     if mb.is_empty() || mb.len() != album.tracks.len() {
@@ -196,20 +251,27 @@ fn matches(album: &Album, release: &Release) -> bool {
         (Some(a), Some(b)) => a.abs_diff(b) <= MAX_LENGTH_DIFF,
         _ => true,
     });
-    let titles = pairs().filter(|(t, m)| music::normalize(&t.title) == music::normalize(&m.title)).count();
+    let titles = pairs().filter(|(t, m)| same_title(&t.title, &m.title)).count();
     lengths && titles * 10 >= mb.len() * 9
 }
 
-/// Takes disc and track numbers, titles, track artists, the date and the IDs
-/// from a matched release. The album artist keeps YouTube Music's spelling
+/// Titles that are equal after normalizing, or where one starts with the
+/// other: MusicBrainz lists hidden tracks ("Kill You / Twist (a cappella)")
+/// and keeps stylized characters that YouTube Music replaces ("K@#ø%!" and
+/// "K@#*%!" are "ko" and "k"). Lengths must still match, so this is safe.
+fn same_title(a: &str, b: &str) -> bool {
+    let (a, b) = (music::normalize(a), music::normalize(b));
+    !a.is_empty() && !b.is_empty() && (a.starts_with(&b) || b.starts_with(&a))
+}
+
+/// Takes disc and track numbers, titles, track artists and credits, sort
+/// names, the date, the genre and the IDs from a matched release. The album artist keeps YouTube Music's spelling
 /// ("RUN DMC", not "Run‐D.M.C."), also in track credits, so an artist's
 /// albums stay in one folder whether they matched or not.
 pub fn apply(album: &mut Album, release: &Release) {
     let own: Vec<(String, String)> = album.artists.iter().map(|a| (music::simplify(a), a.clone())).collect();
-    let names = |credits: &[Credit]| {
-        let spelled = |c: &Credit| own.iter().find(|(s, _)| *s == music::simplify(&c.name)).map(|(_, a)| a.clone());
-        credits.iter().map(|c| spelled(c).unwrap_or_else(|| c.name.clone())).collect::<Vec<_>>()
-    };
+    let spelled = |c: &Credit| own.iter().find(|(s, _)| *s == music::simplify(&c.name)).map_or_else(|| c.name.clone(), |(_, a)| a.clone());
+    let sort_line = |credits: &[Credit]| Some(credit_line(credits, |c| c.sort_name.clone())).filter(|s| !s.is_empty());
     let numbered = release
         .discs
         .iter()
@@ -220,8 +282,10 @@ pub fn apply(album: &mut Album, release: &Release) {
         track.number = number;
         track.title = mb.title.clone();
         if !mb.artists.is_empty() {
-            track.artists = names(&mb.artists);
+            track.artists = mb.artists.iter().map(spelled).collect();
             track.mb_artists = mb.artists.iter().map(|c| c.id.clone()).collect();
+            track.credit = Some(credit_line(&mb.artists, spelled));
+            track.credit_sort = sort_line(&mb.artists);
         }
         track.mb_recording = Some(mb.recording.clone());
     }
@@ -230,6 +294,8 @@ pub fn apply(album: &mut Album, release: &Release) {
     if release.date.is_some() {
         album.date = release.date.clone();
     }
+    album.artist_sort = sort_line(&release.artists);
+    album.genre = release.genre.clone();
     album.mb = Some(MbIds {
         release: release.id.clone(),
         release_group: release.release_group.clone(),
@@ -276,6 +342,10 @@ mod tests {
         assert_eq!(mb.release_group, "aa997ea0-2936-40bd-884d-3af8a0e064dc");
         let lucky = album.tracks.iter().find(|t| t.title == "Get Lucky").unwrap();
         assert_eq!(lucky.artists, ["Daft Punk", "Pharrell Williams"]);
+        assert_eq!(lucky.artist_line(), "Daft Punk feat. Pharrell Williams");
+        assert_eq!(lucky.credit_sort.as_deref(), Some("Daft Punk feat. Williams, Pharrell"));
+        assert_eq!(album.artist_sort.as_deref(), Some("Daft Punk"));
+        assert_eq!(album.genre.as_deref(), Some("Electronic"));
         assert_eq!(lucky.mb_artists.len(), 2);
         assert_eq!(lucky.mb_artists[0], mb.artists[0]);
         assert!(album.tracks.iter().all(|t| t.disc == 1 && t.mb_recording.is_some()));
@@ -289,6 +359,23 @@ mod tests {
         assert_eq!(album.artists, ["DAFT PUNK"]);
         let lucky = album.tracks.iter().find(|t| t.title == "Get Lucky").unwrap();
         assert_eq!(lucky.artists, ["DAFT PUNK", "Pharrell Williams"]);
+        assert_eq!(lucky.artist_line(), "DAFT PUNK feat. Pharrell Williams");
+    }
+
+    #[test]
+    fn genres() {
+        // "alternative rock" and "nu metal" have 3 votes each; the artist has more for nu metal.
+        assert_eq!(parse_release(&fixture("mb_release_deftones")).unwrap().genre.as_deref(), Some("Nu Metal"));
+        let g = |v: Value| genre(&v);
+        let artist = serde_json::json!([{"artist": {"genres": [{"name": "house", "count": 2}, {"name": "r&b", "count": 5}]}}]);
+        assert_eq!(g(serde_json::json!({"artist-credit": artist})).as_deref(), Some("R&B"));
+        // Equal votes everywhere: the first in the response.
+        let tie = serde_json::json!([{"name": "b", "count": 1}, {"name": "a", "count": 1}]);
+        assert_eq!(g(serde_json::json!({"release-group": {"genres": tie}})).as_deref(), Some("B"));
+        assert_eq!(g(serde_json::json!({})), None);
+        assert_eq!(capitalize("french house"), "French House");
+        assert_eq!(capitalize("synth-pop"), "Synth-Pop");
+        assert_eq!(capitalize("uk garage"), "UK Garage");
     }
 
     #[test]
@@ -301,9 +388,31 @@ mod tests {
         let at = |i: usize| (album.tracks[i].disc, album.tracks[i].number, album.tracks[i].title.as_str());
         assert_eq!(at(0), (1, 1, "Bored"));
         assert_eq!(at(11), (2, 1, "My Own Summer (Shove It)"));
+        assert_eq!(album.genre.as_deref(), Some("Nu Metal"));
         assert_eq!(at(77), (7, 11, "What Happened to You?"));
         // Video ids are kept.
         assert_eq!(album.tracks[0].video_id.as_deref(), Some("6R0QthZqOp4"));
+    }
+
+    #[test]
+    fn titles() {
+        assert!(same_title("Get Lucky (feat. Pharrell Williams)", "Get Lucky"));
+        assert!(same_title("Kill You", "Kill You / Twist (a cappella)"));
+        assert!(same_title("K@#*%!", "K@#ø%!"));
+        assert!(!same_title("Lost", "Lowrider"));
+        // Titles of symbols only match nothing.
+        assert!(!same_title("!!!", "Anything"));
+    }
+
+    #[test]
+    fn hidden_track_and_stylized_titles() {
+        // As on Life Is Peachy (Korn): two titles that only start alike. With
+        // equal titles required, 11 of 13 (85%) would miss the 90% rule.
+        let mut album = crate::ytm::fixture_album("ram");
+        let release = parse_release(&fixture("mb_release_ram")).unwrap();
+        album.tracks[0].title = "Give Life".into();
+        album.tracks[1].title = "The Game of Love (feat. Someone)".into();
+        assert!(matches(&album, &release));
     }
 
     #[test]
