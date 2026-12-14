@@ -5,6 +5,9 @@
 - **Synced lyrics** can be turned off, for players that show the timestamps as text, such as iPods. Lyrics are then embedded as plain text. It applies to new downloads.
 - The Artist tag is one line with the full credit, such as "Daft Punk feat. Pharrell Williams": players that read only one artist, such as iPods, no longer drop the featured ones. Each artist is still in the Artists tag.
 - More albums match MusicBrainz: titles with hidden tracks or stylized characters ("K@#ø%!") are recognized, and dropped connections are retried.
+- **Rebuild from folder…** adds the songs of any music folder to the library: each file is matched on YouTube Music and shown for review (found, probable, other version, not found). MP3s and M4As can keep their audio and get dropdl's tags, cover and lyrics, or every song is downloaded again. The folder is never changed. Files that weren't found, or were matched wrongly, can get another song from the search results or from a pasted link, and each match opens in the browser to check it. The review is saved in dropdl's settings folder after every change: scanning the same folder again reuses it in seconds, with your choices, and only searches new or changed files.
+- dropdl files downloaded without YouTube Premium (AAC 128 kbps) can be replaced by 256 kbps downloads once Firefox is signed in to Premium. A file is replaced only if better audio arrives.
+- A library song counts as downloaded in either format: switching between M4A and MP3 no longer downloads it twice.
 - New tags: a genre and artist sort names (both from MusicBrainz), and dropdl's own `DROPDL_ID` and `DROPDL_FORMAT` (the song's YouTube Music id and the source audio format).
 
 ## 0.4.0 (2026-12-12)

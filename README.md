@@ -60,6 +60,8 @@ On a result, **➡** opens an album, artist or playlist so you can pick single s
 
   Each track gets complete tags (artist, album, track and disc number, year, genre), the album cover and lyrics (synced when available, or plain for players that show the timestamps as text). An artist link downloads all their albums, singles and EPs. Tracks you already have are skipped, so pasting an album again only fetches what is missing.
 
+  **Rebuild from folder…** adds an existing music folder to the library: each song is matched on YouTube Music and shown for review. MP3s and M4As can keep their audio and only get new tags, cover and lyrics, or everything can be downloaded again. Your folder is never changed.
+
 To get only the audio of a video (or a video from a music site), switch the mode from **Auto** to **Audio** or **Video**.
 
 ## Sites that need a login

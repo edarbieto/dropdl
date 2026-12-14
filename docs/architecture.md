@@ -1,6 +1,6 @@
 # Architecture
 
-dropdl is a single binary. `paths.rs` resolves the data folders (`bin/`, `config/`) before the window opens. `main.rs`, `tools.rs` and `job.rs` are shown below. `library.rs` runs music library downloads (YouTube Music songs, albums, artists and playlists): `music.rs`, `ytm.rs` and `musicbrainz.rs` look up the album, `job.rs` downloads each track, `lyrics.rs` finds lyrics, and `tags.rs` writes the tags. `search.rs` holds search results, opened pages and covers, using `ytm.rs`, and `preview.rs` plays song previews (see music-library.md). `update.rs` replaces dropdl with a newer release (see release.md).
+dropdl is a single binary. `paths.rs` resolves the data folders (`bin/`, `config/`) before the window opens. `main.rs`, `tools.rs` and `job.rs` are shown below. `library.rs` runs music library downloads (YouTube Music songs, albums, artists and playlists): `music.rs`, `ytm.rs` and `musicbrainz.rs` look up the album, `job.rs` downloads each track, `lyrics.rs` finds lyrics, and `tags.rs` writes the tags. `search.rs` holds search results, opened pages and covers, using `ytm.rs`, `preview.rs` plays song previews, and `rebuild.rs` scans a folder and matches its files for a library rebuild, which `library.rs` then adds (see music-library.md). `update.rs` replaces dropdl with a newer release (see release.md).
 
 ```
 ┌──────────── main.rs (UI thread) ─────────────┐

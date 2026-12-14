@@ -7,6 +7,7 @@ mod music;
 mod musicbrainz;
 mod paths;
 mod preview;
+mod rebuild;
 mod search;
 mod tags;
 mod tools;
@@ -107,6 +108,7 @@ enum Msg {
     Search(u64, search::Event),
     Preview(u64, preview::Event),
     Update(update::Event),
+    Rebuild(u64, rebuild::Event),
 }
 
 /// dropdl's own update, once a newer release exists.
@@ -155,6 +157,8 @@ struct Job {
     skipped: usize,
     /// Release jobs an artist job added.
     queued: usize,
+    /// A library rebuild's files, instead of a link.
+    rebuild: Option<Arc<Vec<library::RebuildItem>>>,
     pid: Arc<Mutex<Option<u32>>>,
     cancel: Arc<AtomicBool>,
 }
@@ -228,6 +232,9 @@ struct App {
     relaunch: Option<PathBuf>,
     /// A release page to show, when an update couldn't install itself.
     release_page: Option<String>,
+    /// An open library rebuild review; it replaces the queue until closed.
+    rebuild: Option<rebuild::Review>,
+    last_rebuild: u64,
 }
 
 impl App {
@@ -263,6 +270,8 @@ impl App {
             update: None,
             relaunch: None,
             release_page: None,
+            rebuild: None,
+            last_rebuild: 0,
         };
         preview::clear();
         update::clear();
@@ -407,6 +416,7 @@ impl App {
                 collection: String::new(),
                 skipped: 0,
                 queued: 0,
+                rebuild: None,
                 pid: Arc::default(),
                 cancel: Arc::default(),
             },
@@ -421,8 +431,61 @@ impl App {
         self.jobs[0].label = hit.title.clone();
     }
 
+    /// Scans a folder for a library rebuild and opens its review. A saved
+    /// review of the folder is reused, unless `again` searches every file.
+    fn start_rebuild(&mut self, dir: PathBuf, again: bool, ctx: &egui::Context) {
+        self.close_search();
+        self.close_rebuild();
+        self.last_rebuild += 1;
+        let mut review = rebuild::Review::new(self.last_rebuild, dir.clone());
+        let saved = rebuild::load(&self.dirs.config, &dir);
+        if let Some(s) = &saved {
+            (review.keep_audio, review.replace) = (s.keep_audio, s.replace);
+        }
+        let saved = saved.map(rebuild::Saved::files).unwrap_or_default();
+        let (id, tx, repaint) = (review.id, self.tx.clone(), ctx.clone());
+        let library = library::root(&self.settings.out_dir);
+        rebuild::spawn(dir, library, saved, again, review.cancel.clone(), move |event| {
+            let _ = tx.send(Msg::Rebuild(id, event));
+            repaint.request_repaint();
+        });
+        self.rebuild = Some(review);
+    }
+
+    fn close_rebuild(&mut self) {
+        self.save_rebuild();
+        if let Some(review) = self.rebuild.take() {
+            review.cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// Saves the review after every change, so choices survive closing the app.
+    fn save_rebuild(&mut self) {
+        let Some(r) = self.rebuild.as_mut().filter(|r| r.dirty && r.done) else { return };
+        r.dirty = false;
+        if let Err(e) = r.save(&self.dirs.config) {
+            self.log(format!("review not saved: {e}"));
+        }
+    }
+
+    /// Queues the review's files as one job and closes it.
+    fn add_rebuild(&mut self) {
+        let Some(review) = self.rebuild.as_ref() else { return };
+        let items = review.items();
+        if items.is_empty() {
+            return;
+        }
+        let name = review.dir.file_name().map_or_else(|| display_path(&review.dir), |n| n.to_string_lossy().to_string());
+        self.push_job(String::new(), Mode::Audio, self.settings.audio_format);
+        self.jobs[0].label = format!("Rebuild: {name} ({} files)", items.len());
+        self.jobs[0].collection = self.jobs[0].label.clone();
+        self.jobs[0].rebuild = Some(Arc::new(items));
+        self.close_rebuild();
+    }
+
     /// Opens results for `query`, on the open tab or else on Songs.
     fn start_search(&mut self, query: String, ctx: &egui::Context) {
+        self.close_rebuild();
         self.stop_preview();
         self.last_search += 1;
         self.live_search.store(self.last_search, Ordering::Relaxed);
@@ -600,6 +663,24 @@ impl App {
                     }
                 }
                 Msg::Update(event) => self.handle_update(event),
+                Msg::Rebuild(id, event) => {
+                    let Some(review) = self.rebuild.as_mut().filter(|r| r.id == id) else { continue };
+                    match event {
+                        rebuild::Event::Files(n) => review.files = Some(n),
+                        rebuild::Event::Entry(entry) => {
+                            let error = entry.error.as_ref().map(|e| format!("{}: {e}", display_path(&entry.source.path)));
+                            review.entries.push(*entry);
+                            if let Some(line) = error {
+                                self.log(line);
+                            }
+                        }
+                        rebuild::Event::Done => {
+                            review.done = true;
+                            review.dirty = true;
+                            self.save_rebuild();
+                        }
+                    }
+                }
                 Msg::Preview(id, event) => {
                     let Some(p) = self.preview.as_mut().filter(|p| p.id == id) else { continue };
                     match event {
@@ -632,7 +713,8 @@ impl App {
             return;
         };
         j.status = Status::Running;
-        let in_library = library::handles(&j.url, j.mode);
+        let items = j.rebuild.clone();
+        let in_library = items.is_some() || library::handles(&j.url, j.mode);
         let req = Request {
             url: j.url.clone(),
             mode: j.mode,
@@ -648,7 +730,9 @@ impl App {
                 let _ = tx.send(Msg::Job(id, event));
                 ctx.request_repaint();
             };
-            let result = if in_library {
+            let result = if let Some(items) = items {
+                library::run_rebuild(&req, &tools, &pid, &cancel, &items, send)
+            } else if in_library {
                 library::run(&req, &tools, &pid, &cancel, send)
             } else {
                 job::run(&req, &tools, &pid, send)
@@ -824,18 +908,206 @@ impl App {
             }
         });
         let library = library::root(&self.settings.out_dir);
-        if library != self.settings.out_dir {
-            ui.horizontal(|ui| {
-                ui.label("Music library:");
-                if ui
-                    .link(display_path(&library))
-                    .on_hover_text("YouTube Music audio downloads go here. Open folder")
-                    .clicked()
-                {
-                    let _ = std::fs::create_dir_all(&library);
-                    open_path(&library);
+        let mut rebuild = None;
+        ui.horizontal(|ui| {
+            ui.label("Music library:");
+            if library != self.settings.out_dir
+                && ui.link(display_path(&library)).on_hover_text("YouTube Music audio downloads go here. Open folder").clicked()
+            {
+                let _ = std::fs::create_dir_all(&library);
+                open_path(&library);
+            }
+            if ui
+                .small_button("Rebuild from folder…")
+                .on_hover_text("Find the songs of a music folder on YouTube Music and add them to the library. The folder isn't changed")
+                .clicked()
+            {
+                rebuild = rfd::FileDialog::new().pick_folder();
+            }
+        });
+        if let Some(dir) = rebuild {
+            self.start_rebuild(dir, false, ui.ctx());
+        }
+    }
+
+    fn rebuild_header(&mut self, ui: &mut egui::Ui) {
+        let premium = self.settings.browser.is_some();
+        let Some(r) = self.rebuild.as_mut() else { return };
+        let (mut close, mut add, mut again) = (false, false, false);
+        ui.horizontal(|ui| {
+            ui.label(format!("Rebuild from {}", display_path(&r.dir)));
+            ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                close = ui.small_button("✖ Close").on_hover_text("Back to the queue").clicked();
+                again = ui
+                    .add_enabled(r.done, egui::Button::new("Search again").small())
+                    .on_hover_text("Searches every file again. Songs picked by hand are kept")
+                    .clicked();
+            });
+        });
+        ui.horizontal(|ui| {
+            let keep = ui.radio_value(&mut r.keep_audio, true, "Keep my audio, replace the tags").on_hover_text(
+                "MP3 and M4A files are copied into the library with dropdl's tags, cover and lyrics. Other files and other versions are downloaded",
+            );
+            let download = ui.radio_value(&mut r.keep_audio, false, "Download from YouTube Music");
+            r.dirty |= keep.changed() || download.changed();
+        });
+        let upgradable = r.entries.iter().filter(|e| e.upgradable).count();
+        if upgradable > 0 {
+            ui.add_enabled_ui(premium, |ui| {
+                let replace = ui.checkbox(&mut r.replace, format!("Replace lower-quality dropdl files ({upgradable})"));
+                r.dirty |= replace
+                    .on_hover_text("Downloads them again and replaces each only if YouTube Premium's 256 kbps audio arrives")
+                    .changed();
+            })
+            .response
+            .on_disabled_hover_text("Needs YouTube Premium: Connect Firefox first");
+        }
+        if let Some(note) = r.quality_note() {
+            ui.label(egui::RichText::new(note).weak());
+        }
+        ui.horizontal(|ui| {
+            let label = if r.done { r.add_label() } else { "Add to queue".into() };
+            let ready = r.done && !r.items().is_empty();
+            add = ui.add_enabled(ready, egui::Button::new(label)).clicked();
+            match (r.done, r.files) {
+                (true, _) => ui.label(egui::RichText::new(format!("{} files checked", r.entries.len())).weak()),
+                (false, None) => ui.label("Looking for audio files…"),
+                (false, Some(n)) => {
+                    ui.spinner();
+                    ui.label(format!("Matching {} of {n}", r.entries.len()))
+                }
+            };
+        });
+        if add {
+            self.add_rebuild();
+        } else if close {
+            self.close_rebuild();
+        } else if again {
+            let dir = r.dir.clone();
+            self.start_rebuild(dir, true, ui.ctx());
+        }
+    }
+
+    fn rebuild_list(&mut self, ui: &mut egui::Ui) {
+        let firefox = self.settings.browser.is_some();
+        let Some(r) = self.rebuild.as_mut() else { return };
+        // While matching, only counts: the list grows on every result, which
+        // would close a group the user just opened.
+        if !r.done {
+            ui.horizontal_wrapped(|ui| {
+                for (group, name) in rebuild::GROUPS {
+                    ui.label(format!("{name}: {}", r.count(group)));
                 }
             });
+            return;
+        }
+        let mut open_url = None;
+        for (group, name) in rebuild::GROUPS {
+            let count = r.count(group);
+            if count == 0 {
+                continue;
+            }
+            // Files dropdl tagged aren't searched: nothing to pick.
+            let checkable = group != rebuild::Group::FromDropdl;
+            let open = matches!(group, rebuild::Group::Probable | rebuild::Group::OtherVersion);
+            let header = egui::CollapsingHeader::new(format!("{name} ({count})")).id_salt(("rebuild", name));
+            header.default_open(open).show(ui, |ui| {
+                if checkable {
+                    ui.horizontal(|ui| {
+                        let all = ui.small_button("All").clicked();
+                        let none = ui.small_button("None").clicked();
+                        if all || none {
+                            let rows = r.entries.iter_mut().filter(|e| e.group == group && e.hit.is_some());
+                            rows.for_each(|e| e.checked = all);
+                            r.dirty = true;
+                        }
+                    });
+                }
+                let (entries, opened, link, dirty) = (&mut r.entries, &mut r.open, &mut r.link, &mut r.dirty);
+                for (i, e) in entries.iter_mut().enumerate().filter(|(_, e)| e.group == group) {
+                    ui.horizontal(|ui| {
+                        if checkable {
+                            *dirty |= ui.add_enabled(e.hit.is_some(), egui::Checkbox::without_text(&mut e.checked)).changed();
+                        }
+                        if let Some(id) = e.video_id() {
+                            let link = ui.link(egui::RichText::new(&id).monospace().small());
+                            if link.on_hover_text("Open in the browser to check the match").clicked() {
+                                open_url = Some(format!("https://music.youtube.com/watch?v={id}"));
+                            }
+                        }
+                        let own = e.source.own_format.as_deref().map(|f| format!("  [{f}]")).unwrap_or_default();
+                        let file = format!("{} – {}{own}", e.source.artists.join(", "), e.source.title);
+                        let found = match &e.hit {
+                            Some(h) if h.title.is_empty() => format!("  →  {}", h.subtitle),
+                            Some(h) => format!("  →  {} · {}", h.title, h.subtitle),
+                            None => String::new(),
+                        };
+                        // Found songs are within ±3 s: lengths only explain the other groups.
+                        let lengths = e.lengths().filter(|_| group != rebuild::Group::Found || e.chosen);
+                        let lengths = lengths.map(|l| format!("  ({l})")).unwrap_or_default();
+                        let picked = if e.chosen { "  (picked)" } else { "" };
+                        let mut hover = display_path(&e.source.path);
+                        if let Some(err) = &e.error {
+                            hover = format!("{hover}\n{err}");
+                        }
+                        let label = egui::Label::new(format!("{file}{found}{lengths}{picked}")).truncate();
+                        if !checkable {
+                            ui.add(label).on_hover_text(hover);
+                            return;
+                        }
+                        let arrow = if *opened == Some(i) { "⏷" } else { "⏵" };
+                        let toggle = ui.small_button(arrow).on_hover_text("Pick another song").clicked();
+                        let row = ui.add(label.sense(egui::Sense::click()));
+                        if row.on_hover_text(format!("{hover}\nClick to pick another song")).clicked() || toggle {
+                            *opened = if *opened == Some(i) { None } else { Some(i) };
+                            link.clear();
+                        }
+                    });
+                    if *opened != Some(i) {
+                        continue;
+                    }
+                    let mut pick: Option<(Hit, Option<String>)> = None;
+                    ui.indent(("pick", i), |ui| {
+                        for c in &e.candidates {
+                            ui.horizontal(|ui| {
+                                if e.hit.as_ref() == Some(c) {
+                                    ui.label("✔");
+                                } else if ui.small_button("Use").clicked() {
+                                    pick = Some((c.clone(), None));
+                                }
+                                let id = c.url.rsplit("v=").next().unwrap_or_default();
+                                if ui.link(egui::RichText::new(id).monospace().small()).clicked() {
+                                    open_url = Some(c.url.clone());
+                                }
+                                ui.add(egui::Label::new(format!("{} · {}", c.title, c.subtitle)).truncate());
+                            });
+                        }
+                        if e.candidates.is_empty() {
+                            ui.label(egui::RichText::new("No search results").weak());
+                        }
+                        ui.horizontal(|ui| {
+                            let song = rebuild::pasted_song(link);
+                            let edit = ui.add(
+                                egui::TextEdit::singleline(link).hint_text("Paste a song link").desired_width(320.0),
+                            );
+                            let enter = edit.lost_focus() && ui.input(|i| i.key_pressed(egui::Key::Enter));
+                            let used = ui.add_enabled(song.is_some(), egui::Button::new("Use").small()).clicked();
+                            if used || enter {
+                                pick = song.map(|s| (s, Some(link.trim().to_string())));
+                            }
+                        });
+                    });
+                    if let Some((hit, pasted)) = pick {
+                        e.choose(hit, pasted);
+                        *opened = None;
+                        link.clear();
+                        *dirty = true;
+                    }
+                }
+            });
+        }
+        if let Some(url) = open_url {
+            open_in_browser(&url, firefox, ui.ctx());
         }
     }
 
@@ -1091,7 +1363,12 @@ impl App {
         for j in &mut self.jobs {
             ui.horizontal(|ui| {
                 let name = j.name();
-                let kind = if job::wants_audio(&j.url, j.mode) { j.audio_format.label() } else { "MP4" };
+                let kind = match () {
+                    // A rebuild keeps MP3s and M4As as they are.
+                    _ if j.rebuild.is_some() => "Library",
+                    _ if job::wants_audio(&j.url, j.mode) => j.audio_format.label(),
+                    _ => "MP4",
+                };
                 let item = j.item.map(|(i, n)| format!(" [{i}/{n}]")).unwrap_or_default();
 
                 let active = matches!(j.status, Status::Running | Status::Processing(_));
@@ -1127,7 +1404,7 @@ impl App {
                                 if ui.link(j.done_label()).on_hover_text("Show in folder").clicked() {
                                     match j.files.first() {
                                         Some(f) => reveal(f),
-                                        None if library::handles(&j.url, j.mode) => {
+                                        None if j.rebuild.is_some() || library::handles(&j.url, j.mode) => {
                                             open_path(&library::root(&out_dir))
                                         }
                                         None => open_path(&out_dir),
@@ -1176,7 +1453,12 @@ impl eframe::App for App {
                     _ => None,
                 })
             });
-            if let Some(text) = pasted
+            // With a review row open, a link is meant for that row.
+            if let Some(r) = self.rebuild.as_mut().filter(|r| r.open.is_some())
+                && let Some(text) = &pasted
+            {
+                r.link = text.trim().to_string();
+            } else if let Some(text) = pasted
                 && !self.enqueue(&text)
             {
                 self.input = text;
@@ -1192,7 +1474,9 @@ impl eframe::App for App {
             }
             ui.add_space(6.0);
             self.input_row(ui);
-            if self.search.is_some() {
+            if self.rebuild.is_some() {
+                self.rebuild_header(ui);
+            } else if self.search.is_some() {
                 self.search_tabs(ui);
             } else {
                 self.options(ui);
@@ -1207,6 +1491,10 @@ impl eframe::App for App {
                 .max_height((ui.available_height() - log_h - 28.0).max(60.0))
                 .auto_shrink([false, true])
                 .show(ui, |ui| {
+                    if self.rebuild.is_some() {
+                        self.rebuild_list(ui);
+                        return;
+                    }
                     if self.search.is_some() {
                         self.search_list(ui);
                         return;
@@ -1229,7 +1517,7 @@ impl eframe::App for App {
                 if self.show_log && ui.small_button("Copy").clicked() {
                     ui.ctx().copy_text(self.log.join("\n"));
                 }
-                if self.search.is_some() {
+                if self.search.is_some() || self.rebuild.is_some() {
                     self.queue_strip(ui);
                 }
             });
@@ -1246,6 +1534,7 @@ impl eframe::App for App {
             }
         });
         self.zoom_dialog(&ctx);
+        self.save_rebuild();
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
@@ -1307,6 +1596,29 @@ fn open_path(path: &std::path::Path) {
 }
 
 /// Opens System Settings at Privacy & Security > Full Disk Access (macOS).
+/// Opens a link in Firefox when it's the connected browser, whose YouTube
+/// login then applies, or else in the system's default browser.
+fn open_in_browser(url: &str, firefox: bool, ctx: &egui::Context) {
+    if firefox {
+        let mut cmd = if cfg!(windows) {
+            // `start` finds Firefox through its App Paths entry, which `PATH` often lacks.
+            let mut c = tools::command("cmd");
+            c.args(["/C", "start", "", "firefox"]);
+            c
+        } else if cfg!(target_os = "macos") {
+            let mut c = tools::command("open");
+            c.args(["-a", "Firefox"]);
+            c
+        } else {
+            tools::command("firefox")
+        };
+        if cmd.arg(url).spawn().is_ok() {
+            return;
+        }
+    }
+    ctx.open_url(egui::OpenUrl::new_tab(url));
+}
+
 fn open_privacy_settings() {
     let _ = tools::command("open")
         .arg("x-apple.systempreferences:com.apple.preference.security?Privacy_AllFiles")
@@ -1459,6 +1771,8 @@ mod tests {
             update: None,
             relaunch: None,
             release_page: None,
+            rebuild: None,
+            last_rebuild: 0,
         };
         (app, tx)
     }
@@ -1470,6 +1784,7 @@ mod tests {
             subtitle: String::new(),
             artist: String::new(),
             seconds: None,
+            album: None,
             explicit: false,
             thumb: None,
             url: url.into(),
@@ -1608,6 +1923,35 @@ mod tests {
         let j = &app.jobs[0];
         assert!(matches!(j.status, Status::Done));
         assert_eq!(j.done_label(), "✔ Downface – Within — 3 tracks (1 skipped)");
+    }
+
+    #[test]
+    fn rebuild_review_queues_one_job() {
+        let (mut app, tx) = test_app();
+        app.close_search();
+        let mut review = rebuild::Review::new(7, "/music/old".into());
+        let song = |id: &str| Hit { kind: Kind::Song, url: format!("https://music.youtube.com/watch?v={id}"), ..hit(id) };
+        let source = |name: &str| rebuild::Source { path: format!("/music/old/{name}.mp3").into(), ..Default::default() };
+        let found = |name: &str| rebuild::entry(source(name), Ok(rebuild::Match::Found(song(name))), Vec::new(), Path::new("/lib"));
+        review.entries = vec![found("a"), found("b"), rebuild::entry(source("c"), Ok(rebuild::Match::NotFound), Vec::new(), Path::new("/lib"))];
+        review.entries[1].checked = false;
+        let cancel = review.cancel.clone();
+        app.rebuild = Some(review);
+        // Results of an older scan are dropped.
+        tx.send(Msg::Rebuild(6, rebuild::Event::Done)).unwrap();
+        app.handle_messages();
+        assert!(!app.rebuild.as_ref().unwrap().done);
+        tx.send(Msg::Rebuild(7, rebuild::Event::Done)).unwrap();
+        app.handle_messages();
+        assert!(app.rebuild.as_ref().unwrap().done);
+
+        app.add_rebuild();
+        assert!(app.rebuild.is_none() && cancel.load(Ordering::Relaxed));
+        let job = &app.jobs[0];
+        let items = job.rebuild.as_ref().unwrap();
+        assert_eq!(items.len(), 1);
+        assert_eq!((items[0].video_id.as_str(), items[0].action), ("a", library::Action::Keep));
+        assert_eq!(job.name(), "Rebuild: old (1 files)");
     }
 
     #[test]
