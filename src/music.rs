@@ -144,6 +144,16 @@ pub fn normalize(s: &str) -> String {
     simplify(base_title(s))
 }
 
+/// Titles that are equal after normalizing, or where one starts with the
+/// other: MusicBrainz lists hidden tracks ("Kill You / Twist (a cappella)")
+/// and keeps stylized characters that YouTube Music replaces ("K@#ø%!" and
+/// "K@#*%!" are "ko" and "k"). Callers also compare lengths, which keeps
+/// this safe.
+pub fn same_title(a: &str, b: &str) -> bool {
+    let (a, b) = (normalize(a), normalize(b));
+    !a.is_empty() && !b.is_empty() && (a.starts_with(&b) || b.starts_with(&a))
+}
+
 /// Lowercase letters and digits only, without accents, for comparing names
 /// across sources ("¿Quien Tu Eres?" = "¿Quién tú eres?", "RUN DMC" = "Run‐DMC").
 pub fn simplify(s: &str) -> String {
@@ -200,6 +210,16 @@ pub fn fixture(name: &str) -> serde_json::Value {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn titles() {
+        assert!(same_title("Get Lucky (feat. Pharrell Williams)", "Get Lucky"));
+        assert!(same_title("Kill You", "Kill You / Twist (a cappella)"));
+        assert!(same_title("K@#*%!", "K@#ø%!"));
+        assert!(!same_title("Lost", "Lowrider"));
+        // Titles of symbols only match nothing.
+        assert!(!same_title("!!!", "Anything"));
+    }
 
     #[test]
     fn artist_lines() {

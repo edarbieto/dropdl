@@ -23,7 +23,7 @@ const FILTER_COMMUNITY: &str = "EgeKAQQoAEABagoQAxAEEAoQCRAF";
 const THUMB_MIN: u64 = 112;
 
 /// What a search looks for.
-#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug)]
+#[derive(Clone, Copy, PartialEq, Eq, Hash, Debug, serde::Serialize, serde::Deserialize)]
 pub enum Kind {
     Song,
     Album,
@@ -36,7 +36,7 @@ pub enum Kind {
 
 /// A search result, or an item of an opened page. `url` is a link
 /// `music::classify` understands; empty for an unavailable track.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub struct Hit {
     pub kind: Kind,
     pub title: String,
@@ -45,6 +45,8 @@ pub struct Hit {
     /// Songs only: the main artist and the length in seconds, for previews.
     pub artist: String,
     pub seconds: Option<u32>,
+    /// Search results for songs: the album's browse id, for grouping them.
+    pub album: Option<String>,
     pub explicit: bool,
     pub thumb: Option<String>,
     pub url: String,
@@ -302,7 +304,7 @@ fn item_duration(item: &Value) -> Option<u32> {
 }
 
 /// Seconds → "4:36".
-fn clock(seconds: u32) -> String {
+pub fn clock(seconds: u32) -> String {
     format!("{}:{:02}", seconds / 60, seconds % 60)
 }
 
@@ -595,6 +597,7 @@ fn album_detail(page: &Value, album: &Album, hit: &Hit) -> Detail {
                 subtitle: parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · "),
                 artist: track.artists.first().cloned().unwrap_or_default(),
                 seconds: track.duration,
+                album: None,
                 explicit: find(item, "label", &|v| v == "Explicit").is_some(),
                 thumb: hit.thumb.clone(),
                 url,
@@ -621,6 +624,7 @@ fn two_row_hit(entry: &Value) -> Option<Hit> {
         subtitle: text(&item["subtitle"]).replace(" • ", " · "),
         artist: String::new(),
         seconds: None,
+        album: None,
         explicit: find(item, "label", &|v| v == "Explicit").is_some(),
         thumb: thumbnail(item),
         url,
@@ -640,6 +644,7 @@ fn song_hit(item: &Value) -> Option<Hit> {
         subtitle: parts.into_iter().filter(|p| !p.is_empty()).collect::<Vec<_>>().join(" · "),
         artist: names.into_iter().next().unwrap_or_default(),
         seconds,
+        album: None,
         explicit: find(item, "label", &|v| v == "Explicit").is_some(),
         thumb: thumbnail(item),
         url: song_link(video_id),
@@ -687,7 +692,7 @@ fn artist_detail(page: &Value) -> Detail {
 }
 
 fn shelf_hit(kind: Kind, title: &str, url: String) -> Hit {
-    Hit { kind, title: title.into(), subtitle: String::new(), artist: String::new(), seconds: None, explicit: false, thumb: None, url }
+    Hit { kind, title: title.into(), subtitle: String::new(), artist: String::new(), seconds: None, album: None, explicit: false, thumb: None, url }
 }
 
 fn playlist_detail(page: &Value) -> Detail {
@@ -732,6 +737,7 @@ fn search_hit(item: &Value, kind: Kind) -> Option<Hit> {
         subtitle: text(details).replace(" • ", " · "),
         artist: if song { song_artist(details) } else { String::new() },
         seconds: runs(details).last().and_then(|r| parse_duration(r["text"].as_str()?)).filter(|_| song),
+        album: runs(details).iter().find_map(album_id).filter(|_| song),
         explicit: find(item, "label", &|v| v == "Explicit").is_some(),
         thumb: thumbnail(item),
         url,
@@ -787,6 +793,7 @@ mod tests {
         assert_eq!(hit.title, "Instant Crush (feat. Julian Casablancas)");
         assert_eq!(hit.subtitle, "Daft Punk & Julian Casablancas · Random Access Memories · 5:38");
         assert_eq!(hit.url, "https://music.youtube.com/watch?v=khnokW3Mw24");
+        assert_eq!(hit.album.as_deref(), Some("MPREb_K8qWMWVqXGi"));
         assert!(hit.thumb.as_deref().is_some_and(|t| t.contains("w120-h120")));
     }
 

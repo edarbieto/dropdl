@@ -481,6 +481,7 @@ mod tests {
             subtitle: String::new(),
             artist: String::new(),
             seconds: None,
+            album: None,
             explicit: false,
             thumb: None,
             url: url.into(),

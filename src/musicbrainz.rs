@@ -240,7 +240,7 @@ pub fn parse_release(v: &Value) -> Result<Release, String> {
 }
 
 /// Same track count, every length within a few seconds, and at least 90% of
-/// the titles equal after normalizing (see [`same_title`]).
+/// the titles equal after normalizing (see [`music::same_title`]).
 fn matches(album: &Album, release: &Release) -> bool {
     let mb: Vec<&MbTrack> = release.discs.iter().flatten().collect();
     if mb.is_empty() || mb.len() != album.tracks.len() {
@@ -251,17 +251,8 @@ fn matches(album: &Album, release: &Release) -> bool {
         (Some(a), Some(b)) => a.abs_diff(b) <= MAX_LENGTH_DIFF,
         _ => true,
     });
-    let titles = pairs().filter(|(t, m)| same_title(&t.title, &m.title)).count();
+    let titles = pairs().filter(|(t, m)| music::same_title(&t.title, &m.title)).count();
     lengths && titles * 10 >= mb.len() * 9
-}
-
-/// Titles that are equal after normalizing, or where one starts with the
-/// other: MusicBrainz lists hidden tracks ("Kill You / Twist (a cappella)")
-/// and keeps stylized characters that YouTube Music replaces ("K@#ø%!" and
-/// "K@#*%!" are "ko" and "k"). Lengths must still match, so this is safe.
-fn same_title(a: &str, b: &str) -> bool {
-    let (a, b) = (music::normalize(a), music::normalize(b));
-    !a.is_empty() && !b.is_empty() && (a.starts_with(&b) || b.starts_with(&a))
 }
 
 /// Takes disc and track numbers, titles, track artists and credits, sort
@@ -392,16 +383,6 @@ mod tests {
         assert_eq!(at(77), (7, 11, "What Happened to You?"));
         // Video ids are kept.
         assert_eq!(album.tracks[0].video_id.as_deref(), Some("6R0QthZqOp4"));
-    }
-
-    #[test]
-    fn titles() {
-        assert!(same_title("Get Lucky (feat. Pharrell Williams)", "Get Lucky"));
-        assert!(same_title("Kill You", "Kill You / Twist (a cappella)"));
-        assert!(same_title("K@#*%!", "K@#ø%!"));
-        assert!(!same_title("Lost", "Lowrider"));
-        // Titles of symbols only match nothing.
-        assert!(!same_title("!!!", "Anything"));
     }
 
     #[test]

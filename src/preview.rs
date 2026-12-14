@@ -283,6 +283,7 @@ mod tests {
             subtitle: String::new(),
             artist: artist.into(),
             seconds,
+            album: None,
             explicit: false,
             thumb: None,
             url: "https://music.youtube.com/watch?v=zKSsP2084nU".into(),

@@ -104,6 +104,11 @@ pub fn select(album: &Album, link: &Link) -> Option<Vec<usize>> {
     }
 }
 
+/// The file of a track in either format: one library, one copy per song.
+fn existing(dir: &Path, album: &Album, track: &Track) -> Option<PathBuf> {
+    ["m4a", "mp3"].into_iter().map(|ext| dir.join(file_name(album, track, ext))).find(|p| p.exists())
+}
+
 fn extension(format: AudioFormat) -> &'static str {
     match format {
         AudioFormat::M4a => "m4a",
@@ -188,9 +193,9 @@ fn download_tracks(
         let path = dir.join(file_name(album, track, ext));
         let item = Some(item);
         on_event(Event::Progress { frac: None, item, title: track.title.clone() });
-        if path.exists() {
-            on_event(Event::Log(format!("exists, skipped: {}", path.display())));
-            on_event(Event::Skipped(path));
+        if let Some(found) = existing(&dir, album, track) {
+            on_event(Event::Log(format!("exists, skipped: {}", found.display())));
+            on_event(Event::Skipped(found));
             continue;
         }
         let Some(id) = &track.video_id else {
@@ -224,6 +229,216 @@ fn download_tracks(
     let _ = std::fs::remove_dir(&dir);
     let _ = dir.parent().map(std::fs::remove_dir);
     Ok(failed)
+}
+
+/// What a rebuild does with a file.
+#[derive(Clone, Copy, Debug, PartialEq)]
+pub enum Action {
+    /// Copies the file into the library with dropdl's tags (MP3 and M4A).
+    Keep,
+    /// Downloads the song into the library.
+    Download,
+    /// Downloads a dropdl file's song again and replaces the file only with
+    /// better audio.
+    Replace,
+}
+
+/// A file of a rebuild and the song it matched.
+#[derive(Clone, Debug)]
+pub struct RebuildItem {
+    pub source: PathBuf,
+    pub video_id: String,
+    /// The song's album, when the search result linked it.
+    pub album: Option<String>,
+    pub action: Action,
+}
+
+/// Adds the files of a rebuild to the library, album by album, so each
+/// album is looked up once (YouTube Music and MusicBrainz).
+pub fn run_rebuild(
+    req: &Request,
+    tools: &Tools,
+    pid: &Arc<Mutex<Option<u32>>>,
+    cancel: &AtomicBool,
+    items: &[RebuildItem],
+    mut on_event: impl FnMut(Event),
+) -> Result<(), String> {
+    let total = items.len() as u32;
+    let mut yt = ytm::Client::new();
+    let mut failed = 0;
+    let mut albums: Vec<(String, Vec<usize>)> = Vec::new();
+    for (i, item) in items.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("cancelled".into());
+        }
+        let id = match &item.album {
+            Some(id) => Some(id.clone()),
+            None => {
+                on_event(Event::Processing("Looking up albums".into()));
+                yt.song_album(&item.video_id).unwrap_or_else(|e| {
+                    on_event(Event::Log(e));
+                    None
+                })
+            }
+        };
+        let Some(id) = id else {
+            on_event(Event::Log(format!("no album found: {}", item.source.display())));
+            failed += 1;
+            continue;
+        };
+        match albums.iter_mut().find(|(a, _)| *a == id) {
+            Some((_, list)) => list.push(i),
+            None => albums.push((id, vec![i])),
+        }
+    }
+
+    for (n, (id, indexes)) in albums.iter().enumerate() {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("cancelled".into());
+        }
+        on_event(Event::Processing(format!("Looking up album {} of {}", n + 1, albums.len())));
+        let lines = RefCell::new(Vec::new());
+        let album = music::album(&mut yt, id, &|line| lines.borrow_mut().push(line));
+        for line in lines.take() {
+            on_event(Event::Log(line));
+        }
+        let album = match album {
+            Ok(album) => album,
+            Err(e) => {
+                on_event(Event::Log(e));
+                failed += indexes.len() as u32;
+                continue;
+            }
+        };
+        let dir = req.out_dir.join(album_dir(&album));
+        let mut cover = None;
+        let mut downloads = Vec::new();
+        for &i in indexes {
+            if cancel.load(Ordering::Relaxed) {
+                return Err("cancelled".into());
+            }
+            let item = &items[i];
+            let progress = (i as u32 + 1, total);
+            let Some(t) = album.tracks.iter().position(|t| t.video_id.as_deref() == Some(item.video_id.as_str())) else {
+                on_event(Event::Log(format!("not in its album's track list: {}", item.source.display())));
+                failed += 1;
+                continue;
+            };
+            let track = &album.tracks[t];
+            on_event(Event::Progress { frac: None, item: Some(progress), title: track.title.clone() });
+            let result = match item.action {
+                Action::Download => {
+                    downloads.push((t, progress));
+                    continue;
+                }
+                Action::Keep => match existing(&dir, &album, track) {
+                    Some(found) => {
+                        on_event(Event::Log(format!("exists, skipped: {}", found.display())));
+                        on_event(Event::Skipped(found));
+                        continue;
+                    }
+                    None => keep(&item.source, &dir, &album, track, req.synced_lyrics, &mut cover, &mut on_event),
+                },
+                Action::Replace => match replace(req, tools, pid, item, &album, track, &mut cover, &mut on_event) {
+                    Ok(false) => {
+                        on_event(Event::Skipped(item.source.clone()));
+                        continue;
+                    }
+                    other => other.map(|_| item.source.clone()),
+                },
+            };
+            match result {
+                Ok(path) => on_event(Event::Done(path)),
+                Err(_) if cancel.load(Ordering::Relaxed) => return Err("cancelled".into()),
+                Err(e) => {
+                    on_event(Event::Log(format!("{}: {e}", item.source.display())));
+                    failed += 1;
+                }
+            }
+        }
+        cover_file(&dir, &cover, &mut on_event);
+        failed += download_tracks(req, tools, pid, cancel, &album, &downloads, &mut on_event)?;
+    }
+    match failed {
+        0 => Ok(()),
+        n => Err(format!("{n} of {total} files failed (see Log)")),
+    }
+}
+
+/// Copies a file into the album folder under a temporary name, tags it and
+/// renames it. The original is never changed.
+fn keep(
+    source: &Path,
+    dir: &Path,
+    album: &Album,
+    track: &Track,
+    synced_lyrics: bool,
+    cover: &mut Option<Option<Vec<u8>>>,
+    on_event: &mut impl FnMut(Event),
+) -> Result<PathBuf, String> {
+    let ext = source.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).unwrap_or_default();
+    if !["m4a", "mp3"].contains(&ext.as_str()) {
+        return Err(format!("{ext} files can't keep their audio"));
+    }
+    let path = dir.join(file_name(album, track, &ext));
+    let tmp = dir.join(format!(".dropdl-{}.{ext}", track.video_id.as_deref().unwrap_or("file")));
+    let result = std::fs::create_dir_all(dir)
+        .and_then(|()| std::fs::copy(source, &tmp))
+        .map_err(|e| format!("{}: {e}", tmp.display()))
+        .and_then(|_| tag(&tmp, album, track, Some(tags::FROM_FILE), synced_lyrics, cover, on_event))
+        .and_then(|()| std::fs::rename(&tmp, &path).map_err(|e| format!("{}: {e}", path.display())));
+    if result.is_err() {
+        let _ = std::fs::remove_file(&tmp);
+    }
+    result.map(|()| path)
+}
+
+/// Whether a download's format beats a file's: only YouTube Premium's 256 kbps AAC (141) does.
+fn better(old: Option<&str>, new: Option<&str>) -> bool {
+    new == Some("141") && old != Some("141")
+}
+
+/// Downloads a dropdl file's song next to it, in its format, and replaces
+/// the file only when the new audio is better; otherwise keeps it. Returns
+/// whether it was replaced.
+#[allow(clippy::too_many_arguments)]
+fn replace(
+    req: &Request,
+    tools: &Tools,
+    pid: &Arc<Mutex<Option<u32>>>,
+    item: &RebuildItem,
+    album: &Album,
+    track: &Track,
+    cover: &mut Option<Option<Vec<u8>>>,
+    on_event: &mut impl FnMut(Event),
+) -> Result<bool, String> {
+    let dir = item.source.parent().ok_or("no folder")?;
+    let mp3 = item.source.extension().is_some_and(|e| e.eq_ignore_ascii_case("mp3"));
+    let (format, ext) = if mp3 { (AudioFormat::Mp3, "mp3") } else { (AudioFormat::M4a, "m4a") };
+    let id = &item.video_id;
+    let new = dir.join(format!(".dropdl-replace-{id}.{ext}"));
+    let track_req = Request {
+        url: format!("https://music.youtube.com/watch?v={id}"),
+        mode: Mode::Audio,
+        audio_format: format,
+        out_dir: dir.to_path_buf(),
+        browser: req.browser.clone(),
+        template: Some(format!(".dropdl-{id}.%(ext)s")),
+        synced_lyrics: req.synced_lyrics,
+    };
+    download(&track_req, tools, pid, album, track, &new, cover, on_event)?;
+    let (old_format, new_format) = (tags::read_own(&item.source).1, tags::read_own(&new).1);
+    if !better(old_format.as_deref(), new_format.as_deref()) {
+        let _ = std::fs::remove_file(&new);
+        let got = new_format.as_deref().unwrap_or("unknown");
+        on_event(Event::Log(format!("no better audio (format {got}), kept: {}", item.source.display())));
+        return Ok(false);
+    }
+    std::fs::rename(&new, &item.source).map_err(|e| {
+        let _ = std::fs::remove_file(&new);
+        format!("{}: {e}", item.source.display())
+    })?;
+    Ok(true)
 }
 
 /// Playlist items grouped by album in order of first appearance, plus the
@@ -395,26 +610,43 @@ fn download(
         }
     };
 
-    on_event(Event::Processing("Lyrics".into()));
-    let lyrics = lyrics::find(album, track, req.synced_lyrics, &mut |line| on_event(Event::Log(line)));
-    on_event(Event::Processing("Tagging".into()));
-    let cover = cover.get_or_insert_with(|| {
-        let url = album.cover_url.as_deref()?;
-        tags::fetch_cover(url).map_err(|e| on_event(Event::Log(e))).ok()
-    });
-    if let Err(e) = tags::write(&file, album, track, cover.as_deref(), lyrics.as_deref(), format.as_deref()) {
+    if let Err(e) = tag(&file, album, track, format.as_deref(), req.synced_lyrics, cover, on_event) {
         on_event(Event::Log(format!("tags not written: {e}")));
     }
     if let Err(e) = std::fs::rename(&file, path) {
         remove_temp(dir, prefix);
         return Err(format!("{}: {e}", path.display()));
     }
-    if let Some(cover) = cover
+    cover_file(dir, cover, on_event);
+    Ok(())
+}
+
+/// Finds the lyrics, fetches the cover once per album and writes the tags.
+fn tag(
+    file: &Path,
+    album: &Album,
+    track: &Track,
+    format: Option<&str>,
+    synced_lyrics: bool,
+    cover: &mut Option<Option<Vec<u8>>>,
+    on_event: &mut impl FnMut(Event),
+) -> Result<(), String> {
+    on_event(Event::Processing("Lyrics".into()));
+    let lyrics = lyrics::find(album, track, synced_lyrics, &mut |line| on_event(Event::Log(line)));
+    on_event(Event::Processing("Tagging".into()));
+    let cover = cover.get_or_insert_with(|| {
+        let url = album.cover_url.as_deref()?;
+        tags::fetch_cover(url).map_err(|e| on_event(Event::Log(e))).ok()
+    });
+    tags::write(file, album, track, cover.as_deref(), lyrics.as_deref(), format)
+}
+
+fn cover_file(dir: &Path, cover: &Option<Option<Vec<u8>>>, on_event: &mut impl FnMut(Event)) {
+    if let Some(Some(cover)) = cover
         && let Err(e) = tags::write_cover_file(dir, cover)
     {
         on_event(Event::Log(e));
     }
-    Ok(())
 }
 
 /// Removes what yt-dlp left of a failed or cancelled track (`.part` files,
@@ -433,6 +665,33 @@ mod tests {
     use super::*;
     use crate::music::fixture;
     use crate::{musicbrainz, ytm::fixture_album};
+
+    #[test]
+    fn better_audio() {
+        assert!(better(Some("140"), Some("141")));
+        // Files from before DROPDL_FORMAT, and files whose audio came from a file.
+        assert!(better(None, Some("141")));
+        assert!(better(Some("file"), Some("141")));
+        assert!(!better(Some("140"), Some("140")));
+        assert!(!better(Some("141"), Some("141")));
+        assert!(!better(Some("140"), None));
+    }
+
+    #[test]
+    fn existing_in_either_format() {
+        let album = fixture_album("ram");
+        let track = &album.tracks[0];
+        let dir = std::env::temp_dir().join("dropdl-library-existing");
+        let _ = std::fs::remove_dir_all(&dir);
+        std::fs::create_dir_all(&dir).unwrap();
+        assert_eq!(existing(&dir, &album, track), None);
+        let mp3 = dir.join(file_name(&album, track, "mp3"));
+        std::fs::write(&mp3, b"x").unwrap();
+        assert_eq!(existing(&dir, &album, track), Some(mp3));
+        let m4a = dir.join(file_name(&album, track, "m4a"));
+        std::fs::write(&m4a, b"x").unwrap();
+        assert_eq!(existing(&dir, &album, track), Some(m4a));
+    }
 
     #[test]
     fn names() {
@@ -758,5 +1017,68 @@ mod e2e {
         assert_eq!(files.len(), 1);
         assert!(files[0].starts_with(out_dir.join("Glassjaw")), "{}", files[0].display());
         println!("OK {} and {}", dir.display(), files[0].display());
+    }
+
+    /// Adds files to the library: one keeps its audio, one is downloaded, then
+    /// both again (skipped), then the download is "replaced" without
+    /// Premium (kept, since the new audio isn't better).
+    #[test]
+    #[ignore]
+    fn rebuild() {
+        let tools = crate::job::e2e::install_tools();
+        let out_dir = crate::job::e2e::out_dir().join("rebuild");
+        let _ = std::fs::remove_dir_all(&out_dir);
+        let source = out_dir.join("source/Some Rip.mp3");
+        std::fs::create_dir_all(source.parent().unwrap()).unwrap();
+        std::fs::copy(format!("{}/tests/fixtures/audio/silence.mp3", env!("CARGO_MANIFEST_DIR")), &source).unwrap();
+        let original = std::fs::read(&source).unwrap();
+        let req = Request {
+            url: String::new(),
+            mode: Mode::Audio,
+            audio_format: AudioFormat::M4a,
+            out_dir: out_dir.join("library"),
+            browser: None,
+            template: None,
+            synced_lyrics: true,
+        };
+        let item = |source: &Path, id: &str, album: Option<&str>, action| RebuildItem {
+            source: source.to_path_buf(),
+            video_id: id.into(),
+            album: album.map(str::to_string),
+            action,
+        };
+        let run = |items: &[RebuildItem]| {
+            let (mut done, mut skipped) = (Vec::new(), Vec::new());
+            let result = run_rebuild(&req, &tools, &Arc::default(), &AtomicBool::new(false), items, |e| match e {
+                Event::Done(p) => done.push(p),
+                Event::Skipped(p) => skipped.push(p),
+                Event::Log(l) => println!("{l}"),
+                _ => {}
+            });
+            assert!(result.is_ok(), "{result:?}");
+            (done, skipped)
+        };
+        let ram = out_dir.join("library/Daft Punk/Random Access Memories (2013)");
+        let kept = ram.join("01 - Give Life Back to Music.mp3");
+        let downloaded = ram.join("02 - The Game of Love.m4a");
+        // Without an album id the song's album is looked up.
+        let items = [item(&source, "zKSsP2084nU", None, Action::Keep), item(&source, "_vOcbrUsmjM", Some("MPREb_K8qWMWVqXGi"), Action::Download)];
+        assert_eq!(run(&items), (vec![kept.clone(), downloaded.clone()], Vec::new()));
+        assert_eq!(std::fs::read(&source).unwrap(), original, "the original changed");
+        assert_eq!(tags::read_own(&kept), (Some("zKSsP2084nU".into()), Some("file".into())));
+        let tag = lofty::read_from_path(&kept).unwrap().primary_tag().unwrap().clone();
+        assert_eq!(tag.title().as_deref(), Some("Give Life Back to Music"));
+        assert!(ram.join("cover.jpg").exists());
+        assert!(std::fs::read_dir(&ram).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().starts_with(".dropdl-")));
+
+        // Again: both exist (the kept one as MP3, while the format is M4A).
+        assert_eq!(run(&items), (Vec::new(), vec![kept.clone(), downloaded.clone()]));
+
+        // Replacing a 140 download without Premium gets 140 again: kept as it was.
+        let before = std::fs::read(&downloaded).unwrap();
+        assert_eq!(run(&[item(&downloaded, "_vOcbrUsmjM", Some("MPREb_K8qWMWVqXGi"), Action::Replace)]), (Vec::new(), vec![downloaded.clone()]));
+        assert_eq!(std::fs::read(&downloaded).unwrap(), before);
+        assert!(std::fs::read_dir(&ram).unwrap().flatten().all(|e| !e.file_name().to_string_lossy().starts_with(".dropdl-")));
+        println!("OK {}", ram.display());
     }
 }

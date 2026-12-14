@@ -6,7 +6,7 @@ use std::io::{Cursor, Seek};
 use std::path::Path;
 use std::time::Duration;
 
-use lofty::config::WriteOptions;
+use lofty::config::{ParseOptions, WriteOptions};
 use lofty::id3::v2::Id3v2Tag;
 use lofty::mp4::{Atom, AtomData, AtomIdent, Ilst};
 use lofty::picture::{MimeType, Picture, PictureType};
@@ -20,6 +20,8 @@ use crate::music::{Album, Track};
 /// YouTube Music id of the song, and yt-dlp's format id of its audio.
 pub const SOURCE_ID: &str = "DROPDL_ID";
 pub const SOURCE_FORMAT: &str = "DROPDL_FORMAT";
+/// `DROPDL_FORMAT` of audio that came from a file, not from a download.
+pub const FROM_FILE: &str = "file";
 /// The namespace of iTunes-style MP4 tags, which players and taggers read.
 const MP4_MEAN: &str = "com.apple.iTunes";
 
@@ -52,7 +54,8 @@ pub fn write_cover_file(dir: &Path, cover: &[u8]) -> Result<(), String> {
 }
 
 /// Replaces the file's tags with the album and track data, the cover, the
-/// lyrics and dropdl's own tags (`format`: yt-dlp's format id).
+/// lyrics and dropdl's own tags (`format`: yt-dlp's format id, or `file`
+/// for audio that came from a file). Other tag types are removed.
 pub fn write(path: &Path, album: &Album, track: &Track, cover: Option<&[u8]>, lyrics: Option<&str>, format: Option<&str>) -> Result<(), String> {
     let err = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
     // Tagged in memory: lofty 0.25 panics when an MP4 write fails halfway
@@ -85,6 +88,13 @@ pub fn write(path: &Path, album: &Album, track: &Track, cover: Option<&[u8]>, ly
         _ => tag.save_to(&mut data, options),
     }
     .map_err(|e| err(&e))?;
+    // Other tag types (ID3v1 next to ID3v2, APE) would keep a file's old data
+    // for players that read them.
+    let primary = file.primary_tag_type();
+    for other in file.tags().iter().map(Tag::tag_type).filter(|&t| t != primary) {
+        data.rewind().map_err(|e| err(&e))?;
+        other.remove_from(&mut data, options).map_err(|e| err(&e))?;
+    }
     // A temporary file and a rename, so a failure never leaves a half-written file.
     let tmp = path.with_extension("tagging");
     std::fs::write(&tmp, data.into_inner()).and_then(|()| std::fs::rename(&tmp, path)).map_err(|e| {
@@ -149,34 +159,32 @@ fn build(tag_type: TagType, album: &Album, track: &Track, cover: Option<&[u8]>, 
     tag
 }
 
-/// dropdl's own tags (id, format), read from the format's own tag.
-#[cfg(test)]
+/// dropdl's own tags (id, format), read from the format's own tag; none for
+/// other formats or unreadable files.
 pub fn read_own(path: &Path) -> (Option<String>, Option<String>) {
-    use lofty::config::ParseOptions;
-    let mut f = std::fs::File::open(path).unwrap();
+    let Ok(mut f) = std::fs::File::open(path) else { return (None, None) };
     let options = ParseOptions::new();
-    if path.extension().is_some_and(|e| e == "m4a") {
-        let file = lofty::mp4::Mp4File::read_from(&mut f, options).unwrap();
-        let ilst = file.ilst().unwrap();
-        let get = |key: &str| {
-            let ident = AtomIdent::Freeform { mean: Cow::Borrowed(MP4_MEAN), name: Cow::Borrowed(key) };
-            let values: Vec<_> = ilst.get(&ident).into_iter().flat_map(|a| a.data()).collect();
-            assert!(values.len() <= 1, "{key}: {values:?}");
-            values.first().and_then(|d| match d {
-                AtomData::UTF8(s) => Some(s.clone()),
-                _ => None,
-            })
-        };
-        (get(SOURCE_ID), get(SOURCE_FORMAT))
-    } else {
-        let file = lofty::mpeg::MpegFile::read_from(&mut f, options).unwrap();
-        let id3 = file.id3v2().unwrap();
-        let get = |key: &str| {
-            let frames = id3.into_iter().filter(|f| matches!(f, lofty::id3::v2::Frame::UserText(t) if t.description == key)).count();
-            assert!(frames <= 1, "{key}: {frames} frames");
-            id3.get_user_text(key).map(str::to_string)
-        };
-        (get(SOURCE_ID), get(SOURCE_FORMAT))
+    match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
+        Some("m4a") => {
+            let Some(ilst) = lofty::mp4::Mp4File::read_from(&mut f, options).ok().and_then(|file| file.ilst().cloned()) else {
+                return (None, None);
+            };
+            let get = |key: &str| {
+                let ident = AtomIdent::Freeform { mean: Cow::Borrowed(MP4_MEAN), name: Cow::Borrowed(key) };
+                ilst.get(&ident)?.data().find_map(|d| match d {
+                    AtomData::UTF8(s) => Some(s.clone()),
+                    _ => None,
+                })
+            };
+            (get(SOURCE_ID), get(SOURCE_FORMAT))
+        }
+        Some("mp3") => {
+            let Some(id3) = lofty::mpeg::MpegFile::read_from(&mut f, options).ok().and_then(|file| file.id3v2().cloned()) else {
+                return (None, None);
+            };
+            (id3.get_user_text(SOURCE_ID).map(str::to_string), id3.get_user_text(SOURCE_FORMAT).map(str::to_string))
+        }
+        _ => (None, None),
     }
 }
 
@@ -203,6 +211,24 @@ mod tests {
         let mut album = ytm::fixture_album(name);
         musicbrainz::apply(&mut album, &musicbrainz::parse_release(&fixture(&format!("mb_release_{name}"))).unwrap());
         album
+    }
+
+    /// Each of dropdl's own tags appears at most once.
+    fn assert_single_own(path: &Path) {
+        let mut f = std::fs::File::open(path).unwrap();
+        for key in [SOURCE_ID, SOURCE_FORMAT] {
+            let count = if path.extension().is_some_and(|e| e == "m4a") {
+                let file = lofty::mp4::Mp4File::read_from(&mut f, ParseOptions::new()).unwrap();
+                let ident = AtomIdent::Freeform { mean: Cow::Borrowed(MP4_MEAN), name: Cow::Borrowed(key) };
+                file.ilst().unwrap().get(&ident).map_or(0, |a| a.data().count())
+            } else {
+                let file = lofty::mpeg::MpegFile::read_from(&mut f, ParseOptions::new()).unwrap();
+                let id3 = file.id3v2().unwrap();
+                id3.into_iter().filter(|f| matches!(f, lofty::id3::v2::Frame::UserText(t) if t.description == key)).count()
+            };
+            assert!(count <= 1, "{key}: {count} values in {}", path.display());
+            f.rewind().unwrap();
+        }
     }
 
     fn read(path: &Path) -> Tag {
@@ -237,6 +263,7 @@ mod tests {
             assert_eq!(strings(&tag, ItemKey::Genre), ["Electronic"], "{ext}");
             // Replaced, not added: one value each.
             assert_eq!(read_own(&path), (track.video_id.clone(), Some("141".into())), "{ext}");
+            assert_single_own(&path);
             assert_eq!(tag.get_string(ItemKey::RecordingDate), Some("2013-05-17"), "{ext}");
             assert_eq!((tag.track(), tag.track_total(), tag.disk(), tag.disk_total()), (Some(8), Some(13), Some(1), Some(1)));
             let lyrics = tag.get_string(ItemKey::UnsyncLyrics).or(tag.get_string(ItemKey::Lyrics));
@@ -273,6 +300,26 @@ mod tests {
             assert!(tag.get_string(ItemKey::UnsyncLyrics).or(tag.get_string(ItemKey::Lyrics)).is_none());
             assert!(tag.pictures().is_empty());
         }
+    }
+
+    #[test]
+    fn other_tags_removed() {
+        use lofty::id3::v1::Id3v1Tag;
+        let path = audio("id3v1", "mp3");
+        // Another tool's tags: ID3v1 next to ID3v2, as an iPod's MP3s had.
+        let mut data = Cursor::new(std::fs::read(&path).unwrap());
+        let mut old = Id3v1Tag::new();
+        old.title = Some("Old title".into());
+        old.save_to(&mut data, WriteOptions::default()).unwrap();
+        std::fs::write(&path, data.into_inner()).unwrap();
+        assert!(lofty::read_from_path(&path).unwrap().tag(TagType::Id3v1).is_some());
+
+        let album = ytm::fixture_album("ram");
+        write(&path, &album, &album.tracks[0], None, None, Some("file")).unwrap();
+        let file = lofty::read_from_path(&path).unwrap();
+        assert_eq!(file.tags().iter().map(Tag::tag_type).collect::<Vec<_>>(), [TagType::Id3v2]);
+        assert_eq!(read(&path).title().as_deref(), Some("Give Life Back to Music"));
+        assert_eq!(read_own(&path).1.as_deref(), Some("file"));
     }
 
     #[test]

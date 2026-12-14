@@ -32,6 +32,7 @@ src/paths.rs   data folders: bin/ and config/ next to the exe (fallback: per-use
 src/library.rs music library downloads: Album Artist/Album (Year)/NN - Title.ext, skip existing, per-track download + tagging
 src/music.rs   music library metadata: Album/Track, link classification, YouTube Music + MusicBrainz lookup
 src/ytm.rs     YouTube Music innertube client and page parsers, including search
+src/rebuild.rs library rebuild: folder scan, matching each file on YouTube Music, review state
 src/search.rs  music search: results per tab, opened pages, covers, the result row
 src/preview.rs song previews: Apple's clip or 30 s through yt-dlp, played with the system's player
 src/update.rs  updates dropdl itself from its GitHub releases: checksum, swap next to the running app, restart
@@ -90,4 +91,5 @@ The e2e tests (`install_and_download`, `cancel`, `library::e2e::song`, `library:
 - The self-update reads the release file names (`update::asset`, `SHA256SUMS.txt`): renaming them in `release.yml` strands older copies. Start the new build from `on_exit`, after eframe saves the settings.
 - `master`'s branch protection requires the CI checks by job name (`test (windows-latest)`, `test (macos-15)`, `test (ubuntu-22.04)`). Renaming a job or changing a runner in `ci.yml` blocks every pull request until the required checks are updated in the repository settings (happened when GitHub retired `macos-14`).
 - lofty 0.25's generic `Tag` can't hold custom keys: `DROPDL_ID`/`DROPDL_FORMAT` go into the format's own tag (`Id3v2Tag`, `Ilst`) in `tags::write`. Their names are read back by later versions, so don't rename them.
+- A library rebuild never modifies the user's files. It only replaces dropdl's own files (`DROPDL_ID`), and only with format 141 audio (`library::better`). It never converts MP3 to M4A (lossy transcode). A library song exists in either format (`library::existing`), so kept MP3s aren't downloaded again as M4A. The rebuild review is saved in dropdl's `config/` (`rebuild-<hash>.json`, after every change, with the search's match and the user's pick and pasted link), never in the scanned folder. Decided December 2026, see ROADMAP.
 - lofty 0.25.4 panics when an MP4 write fails halfway (fatal with `panic = "abort"`), and `TagType::remove_from_path` always fails (opens read-only). `tags::write` tags an in-memory copy and replaces the file via a temp file and a rename; keep it that way.
