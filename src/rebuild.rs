@@ -31,7 +31,7 @@ const MAX_LENGTH_DIFF: u32 = 3;
 const MAX_PROBABLE_LENGTH_DIFF: u32 = 1;
 /// Below this bitrate an M4A in the library is an older dropdl download in
 /// format 140 (128 kbps AAC); 141 is 256 kbps.
-const LOW_KBPS: u32 = 160;
+pub const LOW_KBPS: u32 = 160;
 /// Source bitrates from which the review warns that downloads may be worse.
 const HIGH_KBPS: u32 = 192;
 /// Channel names used as artists: "NirvanaVEVO", "Nirvana - Topic".
@@ -349,12 +349,12 @@ pub fn pasted_song(text: &str) -> Option<Hit> {
 }
 
 /// Whether a file can keep its audio: `tags.rs` writes MP3 and M4A.
-fn can_keep(path: &Path) -> bool {
+pub fn can_keep(path: &Path) -> bool {
     let ext = path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase);
     matches!(ext.as_deref(), Some("mp3" | "m4a"))
 }
 
-fn video_id(hit: &Hit) -> Option<String> {
+pub fn video_id(hit: &Hit) -> Option<String> {
     match music::classify(&hit.url)? {
         Link::Song(id) => Some(id),
         _ => None,

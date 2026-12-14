@@ -62,6 +62,8 @@ On a result, **➡** opens an album, artist or playlist so you can pick single s
 
   **Rebuild from folder…** adds an existing music folder to the library: each song is matched on YouTube Music and shown for review. MP3s and M4As can keep their audio and only get new tags, cover and lyrics, or everything can be downloaded again. Your folder is never changed.
 
+  **Refresh metadata** looks up the tags, cover and lyrics of the whole library again, for songs downloaded with an older version or when more data is available. The audio isn't changed.
+
 To get only the audio of a video (or a video from a music site), switch the mode from **Auto** to **Audio** or **Video**.
 
 ## Sites that need a login

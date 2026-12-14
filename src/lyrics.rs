@@ -44,7 +44,7 @@ fn record(v: &Value, synced: bool) -> Record {
 
 /// LRC text as plain lines: line (`[01:02.03]`) and word (`<01:02.03>`)
 /// timestamps removed, and metadata lines (`[ar: …]`) dropped.
-fn strip_timestamps(lrc: &str) -> String {
+pub fn strip_timestamps(lrc: &str) -> String {
     let is_stamp = |s: &str| s.starts_with(|c: char| c.is_ascii_digit()) && s.contains(':');
     let mut lines = Vec::new();
     for line in lrc.lines() {

@@ -159,6 +159,30 @@ fn build(tag_type: TagType, album: &Album, track: &Track, cover: Option<&[u8]>, 
     tag
 }
 
+/// What a file's tags hold that a metadata refresh keeps when a new lookup
+/// lacks it.
+#[derive(Debug, Default)]
+pub struct Old {
+    pub genre: Option<String>,
+    pub lyrics: Option<String>,
+    pub cover: Option<Vec<u8>>,
+    /// Tagged from a MusicBrainz release.
+    pub musicbrainz: bool,
+}
+
+/// The values of `Old` in a file's tags; empty for unreadable files.
+pub fn read_old(path: &Path) -> Old {
+    let Ok(file) = lofty::read_from_path(path) else { return Old::default() };
+    let Some(tag) = file.primary_tag().or(file.first_tag()) else { return Old::default() };
+    let text = |key: ItemKey| tag.get_string(key).map(str::to_string).filter(|s| !s.trim().is_empty());
+    Old {
+        genre: text(ItemKey::Genre),
+        lyrics: text(ItemKey::UnsyncLyrics).or_else(|| text(ItemKey::Lyrics)),
+        cover: tag.pictures().first().map(|p| p.data().to_vec()),
+        musicbrainz: text(ItemKey::MusicBrainzReleaseId).is_some(),
+    }
+}
+
 /// dropdl's own tags (id, format), read from the format's own tag; none for
 /// other formats or unreadable files.
 pub fn read_own(path: &Path) -> (Option<String>, Option<String>) {
@@ -205,6 +229,19 @@ mod tests {
         let path = dir.join(format!("track.{ext}"));
         std::fs::copy(format!("{}/tests/fixtures/audio/silence.{ext}", env!("CARGO_MANIFEST_DIR")), &path).unwrap();
         path
+    }
+
+    #[test]
+    fn old_values() {
+        for ext in ["m4a", "mp3"] {
+            let path = audio(&format!("old-{ext}"), ext);
+            assert!(!read_old(&path).musicbrainz);
+            let album = matched("ram");
+            write(&path, &album, &album.tracks[0], Some(&COVER), Some("[00:01.00] La"), Some("140")).unwrap();
+            let old = read_old(&path);
+            assert_eq!((old.genre, old.lyrics.as_deref()), (album.genre.clone(), Some("[00:01.00] La")), "{ext}");
+            assert_eq!((old.cover.as_deref(), old.musicbrainz), (Some(&COVER[..]), true), "{ext}");
+        }
     }
 
     fn matched(name: &str) -> Album {

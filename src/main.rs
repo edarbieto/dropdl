@@ -159,6 +159,8 @@ struct Job {
     queued: usize,
     /// A library rebuild's files, instead of a link.
     rebuild: Option<Arc<Vec<library::RebuildItem>>>,
+    /// A metadata refresh of the whole library, instead of a link.
+    refresh: bool,
     pid: Arc<Mutex<Option<u32>>>,
     cancel: Arc<AtomicBool>,
 }
@@ -417,6 +419,7 @@ impl App {
                 skipped: 0,
                 queued: 0,
                 rebuild: None,
+                refresh: false,
                 pid: Arc::default(),
                 cancel: Arc::default(),
             },
@@ -713,8 +716,8 @@ impl App {
             return;
         };
         j.status = Status::Running;
-        let items = j.rebuild.clone();
-        let in_library = items.is_some() || library::handles(&j.url, j.mode);
+        let (items, refresh) = (j.rebuild.clone(), j.refresh);
+        let in_library = items.is_some() || refresh || library::handles(&j.url, j.mode);
         let req = Request {
             url: j.url.clone(),
             mode: j.mode,
@@ -730,7 +733,9 @@ impl App {
                 let _ = tx.send(Msg::Job(id, event));
                 ctx.request_repaint();
             };
-            let result = if let Some(items) = items {
+            let result = if refresh {
+                library::run_refresh(&req, &cancel, send)
+            } else if let Some(items) = items {
                 library::run_rebuild(&req, &tools, &pid, &cancel, &items, send)
             } else if in_library {
                 library::run(&req, &tools, &pid, &cancel, send)
@@ -916,6 +921,17 @@ impl App {
             {
                 let _ = std::fs::create_dir_all(&library);
                 open_path(&library);
+            }
+            let refreshing = self.jobs.iter().any(|j| j.refresh && matches!(j.status, Status::Queued | Status::Running | Status::Processing(_)));
+            let refresh = ui
+                .add_enabled(!refreshing, egui::Button::new("Refresh metadata").small())
+                .on_hover_text("Looks up the tags, cover and lyrics of the library's songs again: completes what's missing and applies Synced lyrics. The audio isn't changed")
+                .clicked();
+            if refresh {
+                self.push_job(String::new(), Mode::Audio, self.settings.audio_format);
+                self.jobs[0].label = "Refresh metadata".into();
+                self.jobs[0].collection = "Refresh metadata".into();
+                self.jobs[0].refresh = true;
             }
             if ui
                 .small_button("Rebuild from folder…")
@@ -1365,7 +1381,7 @@ impl App {
                 let name = j.name();
                 let kind = match () {
                     // A rebuild keeps MP3s and M4As as they are.
-                    _ if j.rebuild.is_some() => "Library",
+                    _ if j.rebuild.is_some() || j.refresh => "Library",
                     _ if job::wants_audio(&j.url, j.mode) => j.audio_format.label(),
                     _ => "MP4",
                 };
@@ -1404,7 +1420,7 @@ impl App {
                                 if ui.link(j.done_label()).on_hover_text("Show in folder").clicked() {
                                     match j.files.first() {
                                         Some(f) => reveal(f),
-                                        None if j.rebuild.is_some() || library::handles(&j.url, j.mode) => {
+                                        None if j.rebuild.is_some() || j.refresh || library::handles(&j.url, j.mode) => {
                                             open_path(&library::root(&out_dir))
                                         }
                                         None => open_path(&out_dir),

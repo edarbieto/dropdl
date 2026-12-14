@@ -112,7 +112,7 @@ Music library (agreed December 2026, one branch each, in this order):
 - [ ] "Retry" button on failed items
 - [ ] Show the total size and speed of the current download
 - [ ] Better names for YouTube Music items without an album (playlist videos, loose songs): uploads repeat the uploader (`Sean Williams - Sean Williams - Where You Left Me (Official Studio Music Video).m4a`); computing the name in dropdl would allow dropping the uploader and "(Official … Video)" suffixes
-- [ ] "Refresh tags" for files downloaded before a feature existed (e.g. lyrics), or when LRCLIB gets lyrics later
+- [x] **Refresh metadata** for files downloaded before a feature existed (e.g. lyrics), or when LRCLIB or MusicBrainz have more data later. Decided: new values win, values the lookup lacks are kept, albums are skipped while MusicBrainz fails, and files move when their path changes (unless the new path is taken)
 
 ## Later / maybe
 
