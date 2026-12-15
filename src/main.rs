@@ -23,7 +23,7 @@ use std::sync::{Arc, Mutex};
 use eframe::egui;
 use serde::{Deserialize, Serialize};
 
-use job::{AudioFormat, BROWSER, Event, Mode, Request};
+use job::{AudioFormat, Browser, Event, Mode, Request};
 use search::{Click, Loaded, Play, Search, State};
 use tools::{Tool, ToolState};
 use ytm::{Hit, Kind};
@@ -90,8 +90,8 @@ impl Settings {
         if !self.out_dir.is_dir() {
             self.out_dir = Settings::default().out_dir;
         }
-        // Older versions also offered Chromium browsers.
-        if self.browser.as_deref().is_some_and(|b| b != BROWSER) {
+        // Older versions offered more browsers, and a portable copy may come from another platform.
+        if self.browser.as_deref().is_some_and(|b| job::browser(b).is_none()) {
             self.browser = None;
         }
         self
@@ -214,6 +214,8 @@ struct App {
     log: Vec<String>,
     show_log: bool,
     show_browser: bool,
+    /// The browser picked in the Connect panel.
+    pick: Browser,
     cookie_check: CookieCheck,
     dirs: paths::AppDirs,
     checking: bool,
@@ -257,6 +259,7 @@ impl App {
             log: Vec::new(),
             show_log: false,
             show_browser: false,
+            pick: job::browsers()[0],
             cookie_check: CookieCheck::Idle,
             dirs,
             checking: false,
@@ -361,8 +364,8 @@ impl App {
                     || self.jobs.iter().any(|j| matches!(j.status, Status::Running | Status::Processing(_)));
                 let hint = if busy {
                     "Waiting for the download or preview to finish".to_string()
-                } else if cfg!(target_os = "macos") && self.settings.browser.is_some() {
-                    "Installs it and restarts. Firefox will need Full Disk Access again.".to_string()
+                } else if let (true, Some(b)) = (cfg!(target_os = "macos"), self.connected()) {
+                    format!("Installs it and restarts. {} will need Full Disk Access again.", b.name)
                 } else {
                     "Installs it and restarts".to_string()
                 };
@@ -747,15 +750,20 @@ impl App {
         });
     }
 
+    /// The browser whose cookies downloads use.
+    fn connected(&self) -> Option<Browser> {
+        self.settings.browser.as_deref().and_then(job::browser)
+    }
+
     fn test_browser(&mut self, ctx: &egui::Context) {
         let Some(ytdlp) = self.tool_path(Tool::YtDlp) else { return };
         self.cookie_check = CookieCheck::Testing;
-        let (tx, ctx) = (self.tx.clone(), ctx.clone());
+        let (tx, ctx, browser) = (self.tx.clone(), ctx.clone(), self.pick);
         std::thread::spawn(move || {
-            let result = job::test_cookies(&ytdlp, |line| {
+            let result = job::test_cookies(&ytdlp, browser, |line| {
                 let _ = tx.send(Msg::Log(line));
             });
-            let _ = tx.send(Msg::Cookies(BROWSER.to_string(), result));
+            let _ = tx.send(Msg::Cookies(browser.id.to_string(), result));
             ctx.request_repaint();
         });
     }
@@ -789,7 +797,10 @@ impl App {
                 {
                     self.check_tools(ui.ctx());
                 }
-                let label = if self.settings.browser.is_some() { "🍪 Firefox" } else { "Connect Firefox" };
+                let label = match self.connected() {
+                    Some(b) => format!("🍪 {}", b.name),
+                    None => connect_label(),
+                };
                 if ui.small_button(label).clicked() {
                     self.show_browser = !self.show_browser;
                 }
@@ -812,14 +823,33 @@ impl App {
 
     fn browser_panel(&mut self, ui: &mut egui::Ui) {
         egui::Frame::group(ui.style()).show(ui, |ui| {
-            ui.label("Use your Firefox login for sites that need it (Instagram, Facebook, private videos).");
-            ui.label(
-                egui::RichText::new("Log in to the site in Firefox first. Other browsers keep their cookies locked.")
-                    .weak()
-                    .small(),
-            );
+            let connected = self.connected();
+            let testing = matches!(self.cookie_check, CookieCheck::Testing);
+            if connected.is_none() && job::browsers().len() > 1 {
+                ui.add_enabled_ui(!testing, |ui| {
+                    ui.horizontal(|ui| {
+                        for b in job::browsers() {
+                            if ui.radio_value(&mut self.pick, *b, b.name).changed() {
+                                self.cookie_check = CookieCheck::Idle;
+                            }
+                        }
+                    });
+                });
+            }
+            let shown = connected.unwrap_or(self.pick);
+            ui.label(format!(
+                "Use your {} login for sites that need it (YouTube Premium, Instagram, private videos).",
+                shown.name
+            ));
+            let note = if shown == job::CHROME {
+                "Log in to the site in Chrome first. macOS asks for your password once: choose Always Allow."
+            } else if job::browsers().len() > 1 {
+                "Log in to the site in Firefox first."
+            } else {
+                "Log in to the site in Firefox first. Other browsers keep their cookies locked."
+            };
+            ui.label(egui::RichText::new(note).weak().small());
             ui.horizontal(|ui| {
-                let testing = matches!(self.cookie_check, CookieCheck::Testing);
                 let label = if self.settings.browser.is_some() { "Test again" } else { "Connect" };
                 if ui.add_enabled(!testing, egui::Button::new(label)).clicked() {
                     self.test_browser(ui.ctx());
@@ -842,7 +872,7 @@ impl App {
                 }
                 CookieCheck::Result(Err(e)) => {
                     ui.colored_label(ui.visuals().error_fg_color, e);
-                    if e == job::FULL_DISK_ACCESS_HINT && ui.button("Open Privacy Settings").clicked() {
+                    if job::needs_full_disk_access(e) && ui.button("Open Privacy Settings").clicked() {
                         open_privacy_settings();
                     }
                 }
@@ -976,7 +1006,7 @@ impl App {
                     .changed();
             })
             .response
-            .on_disabled_hover_text("Needs YouTube Premium: Connect Firefox first");
+            .on_disabled_hover_text(format!("Needs YouTube Premium: {} first", connect_label()));
         }
         if let Some(note) = r.quality_note() {
             ui.label(egui::RichText::new(note).weak());
@@ -1005,7 +1035,7 @@ impl App {
     }
 
     fn rebuild_list(&mut self, ui: &mut egui::Ui) {
-        let firefox = self.settings.browser.is_some();
+        let browser = self.connected();
         let Some(r) = self.rebuild.as_mut() else { return };
         // While matching, only counts: the list grows on every result, which
         // would close a group the user just opened.
@@ -1123,7 +1153,7 @@ impl App {
             });
         }
         if let Some(url) = open_url {
-            open_in_browser(&url, firefox, ui.ctx());
+            open_in_browser(&url, browser, ui.ctx());
         }
     }
 
@@ -1612,21 +1642,29 @@ fn open_path(path: &std::path::Path) {
 }
 
 /// Opens System Settings at Privacy & Security > Full Disk Access (macOS).
-/// Opens a link in Firefox when it's the connected browser, whose YouTube
-/// login then applies, or else in the system's default browser.
-fn open_in_browser(url: &str, firefox: bool, ctx: &egui::Context) {
-    if firefox {
+/// "Connect Firefox", or "Connect browser" where there's a choice.
+fn connect_label() -> String {
+    match job::browsers() {
+        [only] => format!("Connect {}", only.name),
+        _ => "Connect browser".into(),
+    }
+}
+
+/// Opens a link in the connected browser, whose YouTube login then applies,
+/// or else in the system's default browser.
+fn open_in_browser(url: &str, browser: Option<Browser>, ctx: &egui::Context) {
+    if let Some(browser) = browser {
         let mut cmd = if cfg!(windows) {
-            // `start` finds Firefox through its App Paths entry, which `PATH` often lacks.
+            // `start` finds the browser through its App Paths entry, which `PATH` often lacks.
             let mut c = tools::command("cmd");
-            c.args(["/C", "start", "", "firefox"]);
+            c.args(["/C", "start", "", browser.id]);
             c
         } else if cfg!(target_os = "macos") {
             let mut c = tools::command("open");
-            c.args(["-a", "Firefox"]);
+            c.args(["-a", browser.app]);
             c
         } else {
-            tools::command("firefox")
+            tools::command(browser.id)
         };
         if cmd.arg(url).spawn().is_ok() {
             return;
@@ -1688,7 +1726,9 @@ mod tests {
             browser: Some(browser.into()),
             ..Settings::default()
         };
-        assert_eq!(saved("chrome").repair().browser, None);
+        assert_eq!(saved("edge").repair().browser, None);
+        let chrome = cfg!(target_os = "macos").then_some("chrome");
+        assert_eq!(saved("chrome").repair().browser.as_deref(), chrome);
         assert_eq!(saved("firefox").repair().browser.as_deref(), Some("firefox"));
         let missing = Settings { out_dir: "/no/such/folder".into(), ..Settings::default() };
         assert_eq!(missing.repair().out_dir, Settings::default().out_dir);
@@ -1772,6 +1812,7 @@ mod tests {
             log: Vec::new(),
             show_log: false,
             show_browser: false,
+            pick: job::browsers()[0],
             cookie_check: CookieCheck::Idle,
             dirs: paths::AppDirs { bin: "bin".into(), config: "config".into(), portable: false },
             checking: false,

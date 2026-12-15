@@ -160,7 +160,9 @@ macOS:
 - [ ] A copy of the zip downloaded with a browser opens after "Open Anyway" in System Settings > Privacy & Security.
 - [ ] Cancel stops the download (`pgrep -fl yt-dlp` shows nothing).
 - [ ] Clicking a finished item reveals the file in Finder.
-- [ ] Without Full Disk Access, Connect Firefox shows the Full Disk Access message and **Open Privacy Settings** opens the pane; the Log shows "Operation not permitted". After adding `dropdl.app` and restarting, it connects.
+- [ ] Connect browser → Chrome → Connect: macOS asks for the "Chrome Safe Storage" Keychain item once; with **Always Allow** it shows "Connected (N cookies found)" and the button "🍪 Chrome". **Deny** shows the Keychain message instead. With Premium in Chrome, a YouTube Music song downloads as format 141 (Log).
+- [ ] With Chrome connected, a match link in the rebuild review opens in Chrome.
+- [ ] Without Full Disk Access, Connect Firefox (and Chrome) shows the Full Disk Access message and **Open Privacy Settings** opens the pane; the Log shows "Operation not permitted". After adding `dropdl.app` and restarting, it connects.
 - [ ] After rebuilding with `scripts/bundle-macos.sh`, the Full Disk Access message appears again (the permission is tied to the ad-hoc signature); re-adding the app fixes it.
 
 Linux:

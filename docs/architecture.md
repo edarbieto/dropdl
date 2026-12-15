@@ -33,7 +33,7 @@ Cancel sets the job's shared `cancel` flag and kills the running yt-dlp; `librar
 | `Tool(tool, state)` | tools thread | updates the indicator, logs version/path |
 | `Job(id, event)` | job thread | progress / title / produced files / log; `Event::Collection` names an album or playlist job (track titles then come with `Progress`), `Event::Skipped` adds a file that already existed, `Event::Enqueue` (artist jobs) queues release jobs with the same mode and audio format |
 | `JobEnd(id, result)` | job thread | final status |
-| `Cookies(browser, result)` | cookie test thread | connects Firefox if cookies were read |
+| `Cookies(browser, result)` | cookie test thread | connects the browser if cookies were read |
 | `Log(line)` | tools thread | appends to the Log (update notices, download failures) |
 | `ToolsChecked` | tools thread | re-enables **Check updates** |
 | `Update(event)` | update threads | shows **⬆ Update to …** and its progress; on success closes the app, which starts the new build from `on_exit`, after eframe has saved the settings; on failure opens the release page |
@@ -42,7 +42,7 @@ Cancel sets the job's shared `cancel` flag and kills the running yt-dlp; `librar
 
 ## Persistence
 
-eframe's `persistence` feature stores `Settings` (output dir, mode, audio format, browser) in `config/app.ron` (`NativeOptions::persistence_path`). `Settings::repair` fixes loaded values: if the saved output folder doesn't exist, e.g. when running from a USB drive on another PC, the default Downloads folder is used, and a browser other than Firefox (offered by older versions) is disconnected.
+eframe's `persistence` feature stores `Settings` (output dir, mode, audio format, browser) in `config/app.ron` (`NativeOptions::persistence_path`). `Settings::repair` fixes loaded values: if the saved output folder doesn't exist, e.g. when running from a USB drive on another PC, the default Downloads folder is used, and a browser this platform doesn't offer (`job::browsers`: Chromium browsers in older versions, Chrome from a portable copy made on a Mac) is disconnected.
 
 ## Processes
 

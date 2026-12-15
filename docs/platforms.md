@@ -27,8 +27,9 @@ Alternatives that were rejected:
 | Cancel | `taskkill /T /F` on the yt-dlp process tree | yt-dlp runs in its own process group (`process_group(0)`); `kill -KILL -<pgid>` | as on macOS |
 | Show in folder | `explorer /select,` | `open -R` | `xdg-open` on the folder (the file isn't selected) |
 | Song preview | ffmpeg to WAV, then PowerShell's `Media.SoundPlayer` | `afplay` | ffmpeg to WAV, then the first of `pw-play`, `paplay`, `aplay` on `PATH` |
-| Update dropdl | renames the running exe to `.dropdl-old`, puts the new one in its place (v0.3.1 → v0.4.0 confirmed December 2026) | `ditto` and `codesign --verify`, renames the `.app` to `.dropdl-old`, `open -n` | as on Windows (untested) |
+| Update dropdl | renames the running exe to `.dropdl-old`, puts the new one in its place (v0.3.1 → v0.4.0 confirmed December 2026) | `ditto` and `codesign --verify`, renames the `.app` to `.dropdl-old`, `open -n` (confirmed from a quarantined copy, December 2026) | as on Windows (untested) |
 | CJK fallback fonts | `msyh.ttc`, `malgun.ttf` | `Hiragino Sans GB.ttc`, `AppleSDGothicNeo.ttc` | `NotoSansCJK-Regular.ttc` in the Arch, Debian/Ubuntu or Fedora folder |
+| Cookies (`job::browsers`) | Firefox (Chrome: app-bound encryption) | Firefox, Chrome (key from the Keychain) | Firefox (Chrome untested) |
 | Paste hint | Ctrl+V | ⌘V (egui maps both to `Event::Paste`) | Ctrl+V |
 | `tools::command()` | sets `CREATE_NO_WINDOW` | plain `Command` | plain `Command` |
 
@@ -41,6 +42,7 @@ Measured in October 2026 on Apple Silicon (macOS 27).
 - **ffmpeg (martin-riedl.de):** statically linked (only system frameworks), GPL with libx264, libmp3lame and AAC. The `redirect/latest/...` URL answers 307 with the version in the path (`/download/macos/arm64/1789931890_9.0.2/ffmpeg.zip`), so updates can be detected. A `HEAD` request returns 404; use `GET` without following the redirect. evermeet.cx's download URL now returns 410.
 - **deno:** a single binary in a zip that keeps the executable bit.
 - **Browser data is blocked (macOS 27):** listing `~/Library/Application Support/Firefox`, `Google/Chrome` or `Discord` fails with "Operation not permitted" for every other program, while other apps' folders stay readable. yt-dlp reports this as "could not find firefox cookies database". Granting **Full Disk Access** (to `dropdl.app`, or to the terminal for `cargo run`) lifts it: the cookie test then found the profile's cookies. Apps can't request Full Disk Access with a prompt; dropdl detects the error and links to the settings pane (see cookies.md).
+- **Chrome cookies (December 2026, yt-dlp 2026.12.12):** `--cookies-from-browser chrome` read the `Default` profile's cookies (all `v10`, key from the Keychain item "Chrome Safe Storage" through `/usr/bin/security`), and with a Premium login a YouTube Music song listed format 141. The first read waits for the Keychain prompt.
 - **PATH:** apps started from Finder get a minimal `PATH` (`/usr/bin:/bin:/usr/sbin:/sbin`), so Homebrew's `/opt/homebrew/bin` and `/usr/local/bin` are searched explicitly.
 
 ## Spike results (Linux)

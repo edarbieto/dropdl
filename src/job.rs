@@ -35,14 +35,48 @@ impl AudioFormat {
     }
 }
 
-/// The only browser dropdl reads cookies from (yt-dlp name). Chromium browsers
-/// encrypt cookies so other apps can't read them on Windows (see docs/cookies.md).
-pub const BROWSER: &str = "firefox";
+/// A browser dropdl can read cookies from.
+#[derive(Clone, Copy, PartialEq, Eq, Debug)]
+pub struct Browser {
+    /// yt-dlp's name, also the saved setting.
+    pub id: &'static str,
+    pub name: &'static str,
+    /// Data folder inside the platform's data dir (checked for macOS's block).
+    dir: &'static str,
+    /// macOS app name, for `open -a`.
+    pub app: &'static str,
+}
 
-/// Shown when macOS blocks Firefox's data folder (macOS 27 protects browser
-/// data from other apps; Full Disk Access lifts it).
-pub const FULL_DISK_ACCESS_HINT: &str =
-    "macOS blocks access to Firefox's data. Give dropdl Full Disk Access, then restart dropdl.";
+pub const FIREFOX: Browser = Browser { id: "firefox", name: "Firefox", dir: "Firefox", app: "Firefox" };
+pub const CHROME: Browser = Browser { id: "chrome", name: "Chrome", dir: "Google/Chrome", app: "Google Chrome" };
+
+/// The browsers offered on this platform, the default first. Chrome only on
+/// macOS: on Windows app-bound encryption locks its cookies, and Linux is
+/// untested (see docs/cookies.md).
+pub fn browsers() -> &'static [Browser] {
+    if cfg!(target_os = "macos") { &[FIREFOX, CHROME] } else { &[FIREFOX] }
+}
+
+pub fn browser(id: &str) -> Option<Browser> {
+    browsers().iter().copied().find(|b| b.id == id)
+}
+
+/// Start of the error shown when macOS blocks a browser's data folder (macOS 27
+/// protects browser data from other apps; Full Disk Access lifts it).
+const FULL_DISK_ACCESS: &str = "macOS blocks access to ";
+
+pub fn needs_full_disk_access(error: &str) -> bool {
+    error.starts_with(FULL_DISK_ACCESS)
+}
+
+fn full_disk_access_hint(browser: Browser) -> String {
+    format!("{FULL_DISK_ACCESS}{}'s data. Give dropdl Full Disk Access, then restart dropdl.", browser.name)
+}
+
+/// Shown when Chrome's cookies were found but its key wasn't: on macOS the
+/// key is in the Keychain, which asks before handing it out.
+const KEYCHAIN_HINT: &str =
+    "Couldn't unlock Chrome's cookies. Click Test again and choose Always Allow when macOS asks for your password.";
 
 /// Paths to the binaries a download needs.
 #[derive(Clone)]
@@ -290,11 +324,11 @@ pub fn run(
         return Ok(());
     }
     let err = last_error(&errors).unwrap_or_else(|| format!("yt-dlp exited with {status}"));
-    if req.browser.is_none() {
+    let Some(browser) = req.browser.as_deref().and_then(browser) else {
         return Err(err);
-    }
+    };
     let mut log = |line| on_event(Event::Log(line));
-    Err(explain_cookie_error(err, firefox_blocked(), &mut log))
+    Err(explain_cookie_error(err, browser, blocked(browser), &mut log))
 }
 
 fn last_error(lines: &[String]) -> Option<String> {
@@ -317,11 +351,11 @@ pub fn kill(pid: u32) {
     let _ = command("kill").args(["-KILL", "--", &format!("-{pid}")]).output();
 }
 
-/// Checks that yt-dlp can read Firefox's cookies; returns how many it found.
+/// Checks that yt-dlp can read the browser's cookies; returns how many it found.
 /// `--list-impersonate-targets` makes yt-dlp load cookies without touching the network.
 /// yt-dlp's output goes to `log` (it names the profile and the count, never cookie values).
-pub fn test_cookies(ytdlp: &Path, mut log: impl FnMut(String)) -> Result<usize, String> {
-    let args = ["--cookies-from-browser", BROWSER, "--list-impersonate-targets"];
+pub fn test_cookies(ytdlp: &Path, browser: Browser, mut log: impl FnMut(String)) -> Result<usize, String> {
+    let args = ["--cookies-from-browser", browser.id, "--list-impersonate-targets"];
     log(format!("> yt-dlp {}", args.join(" ")));
     let out = command(ytdlp)
         .args(args)
@@ -334,24 +368,31 @@ pub fn test_cookies(ytdlp: &Path, mut log: impl FnMut(String)) -> Result<usize, 
     for line in lines.iter().take_while(|l| !l.starts_with("[info] Available impersonate targets")) {
         log(line.clone());
     }
-    for line in &lines {
-        if let Some(rest) = line.trim().strip_prefix("Extracted ")
-            && let Some(n) = rest.split_whitespace().next().and_then(|n| n.parse().ok())
-        {
-            return Ok(n);
-        }
+    if let Some(found) = cookie_count(&lines) {
+        return found;
     }
     let err = last_error(&lines).unwrap_or_else(|| "could not read cookies".into());
-    Err(explain_cookie_error(err, firefox_blocked(), &mut log))
+    Err(explain_cookie_error(err, browser, blocked(browser), &mut log))
 }
 
-/// The error macOS gives when reading Firefox's data folder is not allowed.
+/// Reads yt-dlp's "Extracted N cookies from chrome (M could not be decrypted)".
+/// When the key is missing (Keychain denied) every encrypted cookie fails.
+fn cookie_count(lines: &[String]) -> Option<Result<usize, String>> {
+    let no_key = lines.iter().any(|l| l.contains("no key found"));
+    lines.iter().find_map(|line| {
+        let rest = line.trim().strip_prefix("Extracted ")?;
+        let n = rest.split_whitespace().next()?.parse().ok()?;
+        Some(if no_key && rest.contains("could not be decrypted") { Err(KEYCHAIN_HINT.into()) } else { Ok(n) })
+    })
+}
+
+/// The error macOS gives when reading the browser's data folder is not allowed.
 /// yt-dlp only reports "could not find firefox cookies database" in that case.
-fn firefox_blocked() -> Option<io::Error> {
+fn blocked(browser: Browser) -> Option<io::Error> {
     if !cfg!(target_os = "macos") {
         return None;
     }
-    let dir = dirs::data_dir()?.join("Firefox");
+    let dir = dirs::data_dir()?.join(browser.dir);
     match std::fs::read_dir(&dir) {
         Err(e) if e.kind() == io::ErrorKind::PermissionDenied => {
             Some(io::Error::new(e.kind(), format!("{}: {e}", dir.display())))
@@ -360,13 +401,18 @@ fn firefox_blocked() -> Option<io::Error> {
     }
 }
 
-/// Replaces a cookie error with [`FULL_DISK_ACCESS_HINT`] when the folder is blocked,
-/// keeping the OS error in the Log.
-fn explain_cookie_error(err: String, blocked: Option<io::Error>, log: &mut impl FnMut(String)) -> String {
+/// Replaces a cookie error with the Full Disk Access hint when the folder is
+/// blocked, keeping the OS error in the Log.
+fn explain_cookie_error(
+    err: String,
+    browser: Browser,
+    blocked: Option<io::Error>,
+    log: &mut impl FnMut(String),
+) -> String {
     match blocked {
         Some(e) => {
-            log(format!("cannot read Firefox's data: {e}"));
-            FULL_DISK_ACCESS_HINT.to_string()
+            log(format!("cannot read {}'s data: {e}", browser.name));
+            full_disk_access_hint(browser)
         }
         None => err,
     }
@@ -446,10 +492,41 @@ mod tests {
         let mut logged = Vec::new();
         let mut log = |l| logged.push(l);
         let err = "could not find firefox cookies database".to_string();
-        assert_eq!(explain_cookie_error(err.clone(), None, &mut log), err);
-        let denied = io::Error::new(io::ErrorKind::PermissionDenied, "Operation not permitted");
-        assert_eq!(explain_cookie_error(err, Some(denied), &mut log), FULL_DISK_ACCESS_HINT);
-        assert_eq!(logged, ["cannot read Firefox's data: Operation not permitted"]);
+        assert_eq!(explain_cookie_error(err.clone(), FIREFOX, None, &mut log), err);
+        let denied = || io::Error::new(io::ErrorKind::PermissionDenied, "Operation not permitted");
+        let hint = explain_cookie_error(err.clone(), FIREFOX, Some(denied()), &mut log);
+        assert!(needs_full_disk_access(&hint) && hint.contains("Firefox's data"));
+        let hint = explain_cookie_error(err, CHROME, Some(denied()), &mut log);
+        assert!(needs_full_disk_access(&hint) && hint.contains("Chrome's data"));
+        assert!(!needs_full_disk_access(KEYCHAIN_HINT));
+        assert_eq!(
+            logged,
+            ["cannot read Firefox's data: Operation not permitted", "cannot read Chrome's data: Operation not permitted"]
+        );
+    }
+
+    #[test]
+    fn cookie_counts() {
+        let lines = |l: &[&str]| l.iter().map(|s| s.to_string()).collect::<Vec<_>>();
+        let ok = lines(&["Extracting cookies from chrome", "Extracted 1427 cookies from chrome"]);
+        assert_eq!(cookie_count(&ok), Some(Ok(1427)));
+        // A few undecryptable cookies with a working key are fine.
+        let some = lines(&["Extracted 1400 cookies from chrome (27 could not be decrypted)"]);
+        assert_eq!(cookie_count(&some), Some(Ok(1400)));
+        let denied = lines(&[
+            "WARNING: cannot decrypt v10 cookies: no key found",
+            "Extracted 3 cookies from chrome (1549 could not be decrypted)",
+        ]);
+        assert_eq!(cookie_count(&denied), Some(Err(KEYCHAIN_HINT.into())));
+        assert_eq!(cookie_count(&lines(&["ERROR: could not find firefox cookies database"])), None);
+    }
+
+    #[test]
+    fn offered_browsers() {
+        assert_eq!(browser("firefox"), Some(FIREFOX));
+        assert_eq!(browser("chrome").is_some(), cfg!(target_os = "macos"));
+        assert_eq!(browser("edge"), None);
+        assert_eq!(browsers()[0], FIREFOX);
     }
 
     #[test]

@@ -68,12 +68,12 @@ To get only the audio of a video (or a video from a music site), switch the mode
 
 ## Sites that need a login
 
-Instagram, Facebook, and private or age-restricted videos only work when you are logged in. dropdl can use your **Firefox** login:
+Instagram, Facebook, and private or age-restricted videos only work when you are logged in. dropdl can use your **Firefox** login, or on macOS your **Chrome** login:
 
-1. Log in to the site in Firefox.
-2. In dropdl, click **Connect Firefox**, then **Connect**.
+1. Log in to the site in that browser.
+2. In dropdl, click **Connect Firefox** (on macOS **Connect browser**, then pick the browser), then **Connect**. With Chrome, macOS asks for your password once to unlock Chrome's cookies: choose **Always Allow**.
 
-dropdl never copies or uploads your cookies: yt-dlp reads them from Firefox on your computer at download time. Only Firefox is supported, because other browsers lock their cookies away from other apps.
+dropdl never copies or uploads your cookies: yt-dlp reads them from the browser on your computer at download time. On Windows and Linux only Firefox is supported for now, because Chrome locks its cookies away from other apps on Windows.
 
 With a login, yt-dlp gets what your account can already play. For example, a YouTube Premium account gets the higher-quality formats it streams. dropdl doesn't unlock anything your account doesn't have, and what you download is still subject to the site's terms and your local law.
 
@@ -93,7 +93,7 @@ dropdl has no account, no telemetry and no ads. It only connects to:
 
 - Windows (64-bit), Macs with Apple Silicon and 64-bit Linux (x86_64) only. Intel Macs and arm64 Linux can build it from source.
 - On Linux, song previews need PipeWire, PulseAudio or ALSA (`pw-play`, `paplay` or `aplay`), and titles in Chinese, Japanese or Korean need the Noto Sans CJK fonts.
-- Only Firefox can be connected for logins.
+- Only Firefox can be connected for logins, and Chrome on macOS.
 - Zoom recordings protected by a passcode are not supported.
 - Some sites block certain networks or need a login (see above).
 - Only download content you have the right to download.
@@ -119,7 +119,7 @@ Documentation:
 - [docs/architecture.md](docs/architecture.md): how the code is organized
 - [docs/download-rules.md](docs/download-rules.md): which format each link gets, and why
 - [docs/tooling.md](docs/tooling.md): data folders, and how tools are validated, installed and updated
-- [docs/cookies.md](docs/cookies.md): the "Connect Firefox" feature and troubleshooting
+- [docs/cookies.md](docs/cookies.md): connecting a browser for logins, and troubleshooting
 - [docs/music-library.md](docs/music-library.md): music library mode for YouTube Music
 - [docs/platforms.md](docs/platforms.md): differences between Windows, macOS and Linux
 - [docs/testing.md](docs/testing.md): how to test
