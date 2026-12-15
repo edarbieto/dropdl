@@ -78,7 +78,7 @@ Design: [docs/music-library.md](docs/music-library.md#search).
 - [x] Update dropdl itself from a button, with the download page as the fallback
 - [x] Manual search checks on macOS
 - [x] The first real update on Windows: v0.3.1 updated itself to v0.4.0 (December 2026)
-- [ ] The first real update on macOS, from a v0.3.1 that Chrome downloaded (quarantined)
+- [x] The first real update on macOS, from a quarantined copy (December 2026)
 - [x] Windows: the search checks and the self-update (December 2026); the v0.4.0 release exe is 8.16 MB
 
 ## v0.4: macOS and Linux (v0.4.0 published 2026-12-12)
@@ -108,6 +108,19 @@ Agreed December 2026, one branch each. Design: [docs/music-library.md](docs/musi
 - [x] Tags: Artist as one string with MusicBrainz's join phrases ("Daft Punk feat. Pharrell Williams"; iPods read only the first of several values) plus the multi-value Artists tag; artist sort names; one genre (the release group's most voted, else the artist's; iPods take one genre); a dropdl tag with the YouTube Music id and the audio format (140/141), instead of a database file that goes stale when files move
 - [x] Rebuild a library from a folder: scan recursively, match each song on YouTube Music, review, then queue; originals are never changed. Song granularity. Option to overwrite dropdl files in a lower format (140 → 141 after getting Premium). Decided: "Keep my audio, replace the tags" is the default (MP3/M4A only, found matches only), probable matches start unchecked, only dropdl files are ever replaced, no MP3 → M4A conversion (it loses quality), and a song exists in either format
 - [x] **Refresh metadata** for files downloaded before a feature existed (e.g. lyrics), or when LRCLIB or MusicBrainz have more data later. Decided: new values win, values the lookup lacks are kept, albums are skipped while MusicBrainz fails, and files move when their path changes (unless the new path is taken)
+
+## v0.5.1: Chrome on macOS
+
+Decided December 2026: Chrome cookies one platform at a time, Firefox stays the default. Design: [docs/cookies.md](docs/cookies.md).
+
+- [x] macOS: Chrome offered next to Firefox, key from the Keychain (tested: Premium login, format 141)
+
+## v0.5.2: Windows and Linux checks
+
+- [ ] Windows: check whether yt-dlp can read Chrome's app-bound encrypted cookies now (`v20` in the cookie version breakdown means no); if not, Firefox only
+- [ ] Linux: Chrome with GNOME Keyring or KWallet and without a keyring (window manager only), then offer it
+- [ ] The open Windows and Linux checks above (Windows e2e tests and local `build-release.ps1`, Linux CI binary on Ubuntu 22.04, Wayland, Snap and Flatpak Firefox)
+- [ ] Other Chromium browsers (Edge, Brave, Vivaldi): only once tested
 
 ## Next
 
