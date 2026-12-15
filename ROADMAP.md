@@ -117,7 +117,7 @@ Decided December 2026: Chrome cookies one platform at a time, Firefox stays the 
 
 ## v0.5.2: Windows and Linux checks
 
-- [ ] Windows: check whether yt-dlp can read Chrome's app-bound encrypted cookies now (`v20` in the cookie version breakdown means no); if not, Firefox only
+- [x] Windows: check whether yt-dlp can read Chrome's app-bound encrypted cookies now: no (December 2026, yt-dlp 2026.11.23: locked while Chrome runs, "Failed to decrypt with DPAPI" when closed), so Firefox only
 - [ ] Linux: Chrome with GNOME Keyring or KWallet and without a keyring (window manager only), then offer it
 - [ ] The open Windows and Linux checks above (Windows e2e tests and local `build-release.ps1`, Linux CI binary on Ubuntu 22.04, Wayland, Snap and Flatpak Firefox)
 - [ ] Other Chromium browsers (Edge, Brave, Vivaldi): only once tested
