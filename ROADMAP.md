@@ -109,7 +109,7 @@ Agreed December 2026, one branch each. Design: [docs/music-library.md](docs/musi
 - [x] Rebuild a library from a folder: scan recursively, match each song on YouTube Music, review, then queue; originals are never changed. Song granularity. Option to overwrite dropdl files in a lower format (140 → 141 after getting Premium). Decided: "Keep my audio, replace the tags" is the default (MP3/M4A only, found matches only), probable matches start unchecked, only dropdl files are ever replaced, no MP3 → M4A conversion (it loses quality), and a song exists in either format
 - [x] **Refresh metadata** for files downloaded before a feature existed (e.g. lyrics), or when LRCLIB or MusicBrainz have more data later. Decided: new values win, values the lookup lacks are kept, albums are skipped while MusicBrainz fails, and files move when their path changes (unless the new path is taken)
 
-## v0.5.1: Chrome on macOS
+## v0.5.1: Chrome on macOS (December 2026)
 
 Decided December 2026: Chrome cookies one platform at a time, Firefox stays the default. Design: [docs/cookies.md](docs/cookies.md).
 
