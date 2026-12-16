@@ -44,7 +44,7 @@ Testing (the manual checklist and e2e tests are in [docs/testing.md](docs/testin
 
 - [x] macOS (Apple Silicon): `cargo test`, all e2e tests, the basic manual checks with the bundled `dist/dropdl.app` (song download, skip, paste, reveal, `~` paths; the rest of the checklist skipped), and a quarantined copy of the zip (Gatekeeper "Open Anyway"). October 2026
 - [x] Windows: the manual checklist with the v0.4.0 release exe (December 2026)
-- [ ] Windows: the e2e tests on a Windows machine, and a local `scripts/build-release.ps1` run (CI runs `cargo test` and the dependency check)
+- [x] Windows: the e2e tests on a Windows machine, and a local `scripts/build-release.ps1` run (December 2026, v0.5.1: all e2e tests pass, the exe is 8.09 MB and imports only Windows DLLs)
 - [x] Windows first run on a clean copy (December 2026, v0.4.0): SmartScreen's "Windows protected your PC" → "More info" → "Run anyway", the tools download
 - [x] Measure the Windows release size again: 7.55 MB from the Release workflow (docs/release.md)
 
@@ -117,9 +117,10 @@ Published on [GitHub Releases](https://github.com/edarbieto/dropdl/releases/tag/
 
 ## v0.5.2: Windows and Linux checks
 
-- [ ] Windows: check whether yt-dlp can read Chrome's app-bound encrypted cookies now (`v20` in the cookie version breakdown means no); if not, Firefox only
+- [x] Windows: check whether yt-dlp can read Chrome's app-bound encrypted cookies now: no (December 2026, yt-dlp 2026.11.23: locked while Chrome runs, "Failed to decrypt with DPAPI" when closed), so Firefox only
 - [ ] Linux: Chrome with GNOME Keyring or KWallet and without a keyring (window manager only), then offer it
-- [ ] The open Windows and Linux checks above (Windows e2e tests and local `build-release.ps1`, Linux CI binary on Ubuntu 22.04, Wayland, Snap and Flatpak Firefox)
+- [x] Windows: the e2e tests and a local `build-release.ps1` run (December 2026)
+- [ ] The open Linux checks above (CI binary on Ubuntu 22.04, Wayland, Snap and Flatpak Firefox)
 - [ ] Other Chromium browsers (Edge, Brave, Vivaldi): only once tested
 
 ## Next
