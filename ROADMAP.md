@@ -100,18 +100,18 @@ Design: [docs/platforms.md](docs/platforms.md).
 - [ ] Intel Mac test, or a universal binary
 - [x] CI builds on GitHub Actions (release artifacts built from the tagged commit, with checksums and build provenance), Linux included
 
-## v0.5: music library upkeep (v0.5.0, December 2026)
+## v0.5: music library upkeep (v0.5.0 published 2026-12-14)
 
-Agreed December 2026, one branch each. Design: [docs/music-library.md](docs/music-library.md#rebuild-from-a-folder).
+Published on [GitHub Releases](https://github.com/edarbieto/dropdl/releases/tag/v0.5.0). Agreed December 2026, one branch each. Design: [docs/music-library.md](docs/music-library.md#rebuild-from-a-folder).
 
 - [x] **Synced lyrics** switch: off embeds plain lyrics, for players that show timestamps as text (iPods)
 - [x] Tags: Artist as one string with MusicBrainz's join phrases ("Daft Punk feat. Pharrell Williams"; iPods read only the first of several values) plus the multi-value Artists tag; artist sort names; one genre (the release group's most voted, else the artist's; iPods take one genre); a dropdl tag with the YouTube Music id and the audio format (140/141), instead of a database file that goes stale when files move
 - [x] Rebuild a library from a folder: scan recursively, match each song on YouTube Music, review, then queue; originals are never changed. Song granularity. Option to overwrite dropdl files in a lower format (140 → 141 after getting Premium). Decided: "Keep my audio, replace the tags" is the default (MP3/M4A only, found matches only), probable matches start unchecked, only dropdl files are ever replaced, no MP3 → M4A conversion (it loses quality), and a song exists in either format
 - [x] **Refresh metadata** for files downloaded before a feature existed (e.g. lyrics), or when LRCLIB or MusicBrainz have more data later. Decided: new values win, values the lookup lacks are kept, albums are skipped while MusicBrainz fails, and files move when their path changes (unless the new path is taken)
 
-## v0.5.1: Chrome on macOS (December 2026)
+## v0.5.1: Chrome on macOS (published 2026-12-15)
 
-Decided December 2026: Chrome cookies one platform at a time, Firefox stays the default. Design: [docs/cookies.md](docs/cookies.md).
+Published on [GitHub Releases](https://github.com/edarbieto/dropdl/releases/tag/v0.5.1). Decided December 2026: Chrome cookies one platform at a time, Firefox stays the default. Design: [docs/cookies.md](docs/cookies.md).
 
 - [x] macOS: Chrome offered next to Firefox, key from the Keychain (tested: Premium login, format 141)
 

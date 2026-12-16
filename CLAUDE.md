@@ -20,7 +20,7 @@ dropdl is a minimal egui desktop app (Windows, macOS and Linux) that downloads m
 - **Plan, then execute.** For anything beyond a small fix, first write a short plan (files to change, tests, docs, open decisions) and wait for the user's go-ahead. Then implement it, run the tests, and update the docs in the same change.
 - **Spike before designing on assumptions.** When behavior of an external service or tool is unknown, check it with a quick experiment and record the result (e.g. `docs/music-library.md`, Spike results).
 - **Ask only when something is unclear** or is a genuine decision (trade-offs, scope, naming the user cares about). Otherwise pick the sensible default, say so, and proceed. Offer a recommended option when asking.
-- **Current work:** v0.5.1 (Chrome cookies on macOS) is being released. v0.5.2 brings the Windows and Linux checks, including Chrome on those platforms (ROADMAP); only a Mac is at hand until then. Then the "Next" items. Every change goes through a branch and a pull request; releases are built by `.github/workflows/release.yml` from a tag (`docs/release.md`). The music library design and spike results stay in `docs/music-library.md`.
+- **Current work:** v0.5.1 (Chrome cookies on macOS) is published. Next is v0.5.2: the Windows and Linux checks, including Chrome on those platforms (ROADMAP). Then the "Next" items. Every change goes through a branch and a pull request; releases are built by `.github/workflows/release.yml` from a tag (`docs/release.md`). The music library design and spike results stay in `docs/music-library.md`.
 
 ## Layout
 
