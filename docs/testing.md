@@ -112,7 +112,10 @@ All platforms:
 - [ ] A YouTube Music song gives `Album Artist/Album (Year)/NN - Title.m4a` with a square cover and `cover.jpg`, and the Log shows "Not converting audio".
 - [ ] A YouTube Music album gives the same folder with every track; the row shows `NN% [i/n]  Album Artist – Album · Track` and ends with `✔ Album Artist – Album — N tracks`. Pasting it again ends with `(all skipped)` (Log: "exists, skipped").
 - [ ] Pasting a song that already exists ends with `✔ Title (already downloaded)`.
-- [ ] A failed track (e.g. no network halfway) ends the album with `✖ Album Artist – Album` and "N of M tracks failed (see Log)" below it.
+- [ ] A failed track (e.g. no network halfway) ends the album with `✖ Album Artist – Album` and "N of M tracks failed: Network error: …" below it. **Retry** queues it again and skips the tracks it already has.
+- [ ] A private or removed video fails with a short message ("This video is private", "Unavailable: …"); yt-dlp's own `ERROR:` line is in the Log.
+- [ ] An age-restricted YouTube video without a connected browser says "This needs a login" with a **Connect Firefox** button that opens the Connect panel.
+- [ ] **Retry** also appears on cancelled rows.
 - [ ] Cancelling an album mid-way leaves no `.dropdl-*` file in the album folder.
 - [ ] A YouTube Music playlist with songs and videos puts the songs in their album folders and the videos in a folder named after the playlist; progress shows `[i/n]` over the whole playlist.
 - [ ] A YouTube Music artist link (e.g. Glassjaw, `https://music.youtube.com/channel/UC7u7YhIifuby0fhcU3f4AjQ`) shows "✔ Glassjaw — 6 releases queued" and one job per release, all with the same audio format; each lands in `Glassjaw/<Release> (Year)/`.

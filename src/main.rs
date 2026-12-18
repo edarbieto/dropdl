@@ -178,6 +178,18 @@ impl Job {
         }
     }
 
+    /// Queues a failed or cancelled job again. Albums skip the tracks that
+    /// were downloaded before.
+    fn retry(&mut self) {
+        self.status = Status::Queued;
+        self.frac = None;
+        self.item = None;
+        self.files.clear();
+        self.skipped = 0;
+        self.queued = 0;
+        self.cancel = Arc::default();
+    }
+
     fn done_label(&self) -> String {
         let (n, k) = (self.files.len(), self.skipped);
         if self.queued > 0 {
@@ -1404,8 +1416,9 @@ impl App {
     }
 
     fn job_list(&mut self, ui: &mut egui::Ui) {
-        let mut remove = None;
+        let (mut remove, mut connect) = (None, false);
         let out_dir = self.settings.out_dir.clone();
+        let offer_connect = self.settings.browser.is_none() && !self.show_browser;
         for j in &mut self.jobs {
             ui.horizontal(|ui| {
                 let name = j.name();
@@ -1428,6 +1441,11 @@ impl App {
                         }
                     } else if ui.small_button("🗙").on_hover_text("Remove from list").clicked() {
                         remove = Some(j.id);
+                    }
+                    if matches!(j.status, Status::Failed(_) | Status::Cancelled)
+                        && ui.small_button("Retry").on_hover_text("Queue it again").clicked()
+                    {
+                        j.retry();
                     }
                     ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                         ui.label(egui::RichText::new(kind).small().weak());
@@ -1472,11 +1490,15 @@ impl App {
             });
             if let Status::Failed(e) = &j.status {
                 ui.label(egui::RichText::new(e).small().color(ui.visuals().error_fg_color));
+                if offer_connect && job::needs_login(e) && ui.small_button(connect_label()).clicked() {
+                    connect = true;
+                }
             }
         }
         if let Some(id) = remove {
             self.jobs.retain(|j| j.id != id);
         }
+        self.show_browser |= connect;
     }
 }
 
@@ -1980,6 +2002,20 @@ mod tests {
         let j = &app.jobs[0];
         assert!(matches!(j.status, Status::Done));
         assert_eq!(j.done_label(), "✔ Downface – Within — 3 tracks (1 skipped)");
+    }
+
+    #[test]
+    fn retry_queues_a_failed_job_again() {
+        let (mut app, tx) = test_app();
+        app.push_job("https://music.youtube.com/browse/MPREb_1".into(), Mode::Auto, AudioFormat::M4a);
+        tx.send(Msg::Job(0, Event::Skipped("01 - Lowmen.m4a".into()))).unwrap();
+        tx.send(Msg::JobEnd(0, Err("1 of 3 tracks failed: Network error".into()))).unwrap();
+        app.handle_messages();
+        app.jobs[0].cancel.store(true, Ordering::Relaxed);
+        app.jobs[0].retry();
+        let j = &app.jobs[0];
+        assert!(matches!(j.status, Status::Queued));
+        assert!(j.files.is_empty() && j.skipped == 0 && !j.cancel.load(Ordering::Relaxed));
     }
 
     #[test]
