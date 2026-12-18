@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **Clearer errors:** common failures get a short explanation instead of yt-dlp's message: a login is needed (with a button to connect Firefox), private, not available in your country, the site is limiting requests, removed, unsupported link, or no network. yt-dlp's message is still in the Log. Albums and playlists say why their tracks failed.
+- **Retry** on failed and cancelled downloads queues them again; albums skip the tracks they already have.
+
 ## 0.5.1 (2026-12-15)
 
 - **Chrome on macOS:** Connect browser can now use Chrome's login, so a YouTube Premium account signed in to Chrome gets the 256 kbps audio without signing in to Firefox too. macOS asks for your password once to unlock Chrome's cookies. Windows and Linux still connect Firefox only.

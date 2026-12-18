@@ -123,10 +123,18 @@ Published on [GitHub Releases](https://github.com/edarbieto/dropdl/releases/tag/
 - [ ] The open Linux checks above (CI binary on Ubuntu 22.04, Wayland, Snap and Flatpak Firefox)
 - [ ] Other Chromium browsers (Edge, Brave, Vivaldi): only once tested
 
+## v0.6: history and library care
+
+Agreed December 2026, one branch each, in this order.
+
+- [x] Clearer error messages for common failures (login required, private, geo-blocked, rate-limited, unavailable, unsupported, network), with a button to connect Firefox; albums and playlists show the last track's error
+- [x] "Retry" button on failed and cancelled items
+- [ ] Download history: the list survives a restart (`config/history.json`, last 500 entries, Clear list); queued jobs are restored and start again
+- [ ] Choose the music library folder (default stays `Music/dropdl`; changing it doesn't move files)
+- [ ] Check library: list the library's files that lack tags (artist, album artist, album, title, track number, year, genre, cover; lyrics as a softer note) and refresh the selected ones
+
 ## Next
 
-- [ ] Clearer error messages for common failures (login required, geo-blocked, rate-limited), with a hint to connect Firefox
-- [ ] "Retry" button on failed items
 - [ ] Show the total size and speed of the current download
 - [ ] Better names for YouTube Music items without an album (playlist videos, loose songs): uploads repeat the uploader (`Sean Williams - Sean Williams - Where You Left Me (Official Studio Music Video).m4a`); computing the name in dropdl would allow dropping the uploader and "(Official … Video)" suffixes
 
