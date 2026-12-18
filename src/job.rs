@@ -78,6 +78,46 @@ fn full_disk_access_hint(browser: Browser) -> String {
 const KEYCHAIN_HINT: &str =
     "Couldn't unlock Chrome's cookies. Click Test again and choose Always Allow when macOS asks for your password.";
 
+/// Start of the error shown when a download needs a login.
+const LOGIN: &str = "This needs a login";
+
+/// Whether an error asks for a login, so the UI can offer to connect a browser.
+pub fn needs_login(error: &str) -> bool {
+    error.contains(LOGIN)
+}
+
+/// Replaces yt-dlp's error with a short explanation for common failures;
+/// other errors are returned as they are. yt-dlp's own message stays in the Log.
+/// `browser` is the connected browser, if any.
+pub fn explain(err: &str, browser: Option<Browser>) -> String {
+    let e = err.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| e.contains(w));
+    let connect = match browsers() {
+        [only] => only.name.to_string(),
+        _ => "a browser".into(),
+    };
+    if has(&["private video", "video is private"]) {
+        "This video is private".to_string()
+    } else if has(&["sign in to confirm", "members-only", "join this channel", "login required", "--cookies", "requires authentication", "inappropriate for some users"]) {
+        match browser {
+            None => format!("{LOGIN}: connect {connect} (🍪) while logged in to the site, then Retry"),
+            Some(b) => format!("{LOGIN} that {} doesn't have: log in to the site in {}, then Retry", b.name, b.name),
+        }
+    } else if has(&["your country", "geo restrict", "geo-restrict", "not available in your region"]) {
+        "Not available in your country".into()
+    } else if has(&["http error 429", "too many requests", "rate-limit", "rate limit"]) {
+        "The site is limiting requests: wait a while, then Retry".into()
+    } else if has(&["video unavailable", "has been removed", "no longer available", "does not exist", "http error 404", "account associated with this video has been terminated"]) {
+        "Unavailable: the video was removed or the link is wrong".into()
+    } else if has(&["unsupported url"]) {
+        "This site or link isn't supported".into()
+    } else if has(&["getaddrinfo", "failed to resolve", "name or service not known", "nodename nor servname", "timed out", "connection refused", "connection reset", "network is unreachable", "unable to download webpage"]) {
+        "Network error: check the internet connection, then Retry".into()
+    } else {
+        err.to_string()
+    }
+}
+
 /// Paths to the binaries a download needs.
 #[derive(Clone)]
 pub struct Tools {
@@ -323,8 +363,9 @@ pub fn run(
     if status.success() {
         return Ok(());
     }
-    let err = last_error(&errors).unwrap_or_else(|| format!("yt-dlp exited with {status}"));
-    let Some(browser) = req.browser.as_deref().and_then(browser) else {
+    let connected = req.browser.as_deref().and_then(browser);
+    let err = last_error(&errors).map_or_else(|| format!("yt-dlp exited with {status}"), |e| explain(&e, connected));
+    let Some(browser) = connected else {
         return Err(err);
     };
     let mut log = |line| on_event(Event::Log(line));
@@ -519,6 +560,30 @@ mod tests {
         ]);
         assert_eq!(cookie_count(&denied), Some(Err(KEYCHAIN_HINT.into())));
         assert_eq!(cookie_count(&lines(&["ERROR: could not find firefox cookies database"])), None);
+    }
+
+    #[test]
+    fn explained_errors() {
+        // Messages as yt-dlp prints them after "ERROR:".
+        let bot = "[youtube] abc: Sign in to confirm you’re not a bot. Use --cookies-from-browser or --cookies for the authentication.";
+        assert!(needs_login(&explain(bot, None)) && explain(bot, None).contains("connect"));
+        let age = "[youtube] abc: Sign in to confirm your age. This video may be inappropriate for some users.";
+        assert!(explain(age, Some(FIREFOX)).contains("log in to the site in Firefox"));
+        let members = "[youtube] abc: Join this channel to get access to members-only content like this video, and other exclusive perks.";
+        assert!(needs_login(&explain(members, None)));
+        assert_eq!(explain("[youtube] abc: Private video. Sign in if you've been granted access to this video", None), "This video is private");
+        let geo = "[youtube] abc: The uploader has not made this video available in your country";
+        assert_eq!(explain(geo, None), "Not available in your country");
+        let rate = "[youtube] abc: Unable to download webpage: HTTP Error 429: Too Many Requests";
+        assert!(explain(rate, None).starts_with("The site is limiting requests"));
+        let gone = "[youtube] abc: Video unavailable. This video has been removed by the uploader";
+        assert!(explain(gone, None).starts_with("Unavailable"));
+        assert!(explain("Unsupported URL: https://example.com/", None).contains("isn't supported"));
+        let offline = "[generic] Unable to download webpage: <urlopen error [Errno 11001] getaddrinfo failed>";
+        assert!(explain(offline, None).starts_with("Network error"));
+        let other = "Postprocessing: Conversion failed!";
+        assert_eq!(explain(other, None), other);
+        assert!(!needs_login(other));
     }
 
     #[test]

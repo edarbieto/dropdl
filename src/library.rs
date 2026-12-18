@@ -163,15 +163,46 @@ pub fn run(
     }
     let total = selected.len() as u32;
     let tracks: Vec<_> = selected.iter().enumerate().map(|(i, &t)| (t, (i as u32 + 1, total))).collect();
-    match download_tracks(req, tools, pid, cancel, &album, &tracks, &mut on_event)? {
-        0 => Ok(()),
-        n => Err(format!("{n} of {total} tracks failed (see Log)")),
+    download_tracks(req, tools, pid, cancel, &album, &tracks, &mut on_event)?.result(total, "tracks")
+}
+
+/// Failed tracks or files of a job, and the last download error, which tells
+/// the user why (rate limit, login).
+#[derive(Default)]
+struct Failures {
+    count: u32,
+    reason: Option<String>,
+}
+
+impl Failures {
+    fn add(&mut self, n: u32) {
+        self.count += n;
+    }
+
+    fn add_error(&mut self, e: String) {
+        self.count += 1;
+        self.reason = Some(e);
+    }
+
+    fn merge(&mut self, other: Failures) {
+        self.count += other.count;
+        if other.reason.is_some() {
+            self.reason = other.reason;
+        }
+    }
+
+    fn result(self, total: u32, what: &str) -> Result<(), String> {
+        match (self.count, self.reason) {
+            (0, _) => Ok(()),
+            (n, Some(e)) => Err(format!("{n} of {total} {what} failed: {e}")),
+            (n, None) => Err(format!("{n} of {total} {what} failed (see Log)")),
+        }
     }
 }
 
 /// Downloads tracks of an album into its library folder, skipping existing
 /// files. Each entry is a track index and the `(i, n)` shown as progress.
-/// Returns how many tracks failed; `Err` only when cancelled.
+/// Returns the failed tracks; `Err` only when cancelled.
 fn download_tracks(
     req: &Request,
     tools: &Tools,
@@ -180,11 +211,11 @@ fn download_tracks(
     album: &Album,
     tracks: &[(usize, (u32, u32))],
     on_event: &mut impl FnMut(Event),
-) -> Result<u32, String> {
+) -> Result<Failures, String> {
     let dir = req.out_dir.join(album_dir(album));
     let ext = extension(req.audio_format);
     let mut cover = None;
-    let mut failed = 0;
+    let mut failed = Failures::default();
     for &(t, item) in tracks {
         if cancel.load(Ordering::Relaxed) {
             return Err("cancelled".into());
@@ -200,7 +231,7 @@ fn download_tracks(
         }
         let Some(id) = &track.video_id else {
             on_event(Event::Log(format!("not available on YouTube Music: {}", track.title)));
-            failed += 1;
+            failed.add(1);
             continue;
         };
         let mut forward = |event| match event {
@@ -221,7 +252,7 @@ fn download_tracks(
             Err(_) if cancel.load(Ordering::Relaxed) => return Err("cancelled".into()),
             Err(e) => {
                 on_event(Event::Log(format!("{}: {e}", track.title)));
-                failed += 1;
+                failed.add_error(e);
             }
         }
     }
@@ -266,7 +297,9 @@ pub fn run_rebuild(
     let total = items.len() as u32;
     let mut yt = ytm::Client::new();
     let songs: Vec<Song> = items.iter().map(|i| Song { path: &i.source, video_id: &i.video_id, album: i.album.as_deref() }).collect();
-    let (albums, mut failed) = by_album(&mut yt, &songs, cancel, &mut on_event)?;
+    let (albums, no_album) = by_album(&mut yt, &songs, cancel, &mut on_event)?;
+    let mut failed = Failures::default();
+    failed.add(no_album);
 
     for (n, (id, indexes)) in albums.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
@@ -282,7 +315,7 @@ pub fn run_rebuild(
             Ok(album) => album,
             Err(e) => {
                 on_event(Event::Log(e));
-                failed += indexes.len() as u32;
+                failed.add(indexes.len() as u32);
                 continue;
             }
         };
@@ -297,7 +330,7 @@ pub fn run_rebuild(
             let progress = (i as u32 + 1, total);
             let Some(t) = album.tracks.iter().position(|t| t.video_id.as_deref() == Some(item.video_id.as_str())) else {
                 on_event(Event::Log(format!("not in its album's track list: {}", item.source.display())));
-                failed += 1;
+                failed.add(1);
                 continue;
             };
             let track = &album.tracks[t];
@@ -328,17 +361,14 @@ pub fn run_rebuild(
                 Err(_) if cancel.load(Ordering::Relaxed) => return Err("cancelled".into()),
                 Err(e) => {
                     on_event(Event::Log(format!("{}: {e}", item.source.display())));
-                    failed += 1;
+                    failed.add_error(e);
                 }
             }
         }
         cover_file(&dir, &cover, &mut on_event);
-        failed += download_tracks(req, tools, pid, cancel, &album, &downloads, &mut on_event)?;
+        failed.merge(download_tracks(req, tools, pid, cancel, &album, &downloads, &mut on_event)?);
     }
-    match failed {
-        0 => Ok(()),
-        n => Err(format!("{n} of {total} files failed (see Log)")),
-    }
+    failed.result(total, "files")
 }
 
 /// A file and its YouTube Music song, for `by_album`.
@@ -706,7 +736,7 @@ fn run_playlist(
         loose.len()
     )));
 
-    let mut failed = 0;
+    let mut failed = Failures::default();
     for (n, (id, indexes)) in albums.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
             return Err("cancelled".into());
@@ -728,7 +758,7 @@ fn run_playlist(
         let (found, unmatched) = match_tracks(&album, items, indexes);
         loose.extend(unmatched);
         let tracks: Vec<_> = found.iter().map(|&(i, t)| (t, item(i))).collect();
-        failed += download_tracks(req, tools, pid, cancel, &album, &tracks, on_event)?;
+        failed.merge(download_tracks(req, tools, pid, cancel, &album, &tracks, on_event)?);
     }
 
     loose.sort_unstable();
@@ -739,7 +769,7 @@ fn run_playlist(
         }
         let Some(id) = &items[i].video_id else {
             on_event(Event::Log(format!("not available on YouTube Music: {}", items[i].title)));
-            failed += 1;
+            failed.add(1);
             continue;
         };
         let title = items[i].title.clone();
@@ -768,14 +798,11 @@ fn run_playlist(
             Err(_) if cancel.load(Ordering::Relaxed) => return Err("cancelled".into()),
             Err(e) => {
                 on_event(Event::Log(format!("{title}: {e}")));
-                failed += 1;
+                failed.add_error(e);
             }
         }
     }
-    match failed {
-        0 => Ok(()),
-        n => Err(format!("{n} of {total} tracks failed (see Log)")),
-    }
+    failed.result(total, "tracks")
 }
 
 /// Downloads one track to a temporary name in the album folder, tags it and
@@ -891,6 +918,19 @@ mod tests {
     use super::*;
     use crate::music::fixture;
     use crate::{musicbrainz, ytm::fixture_album};
+
+    #[test]
+    fn failures_tell_why() {
+        assert_eq!(Failures::default().result(3, "tracks"), Ok(()));
+        let mut failed = Failures::default();
+        failed.add(1);
+        assert_eq!(Failures { count: 1, reason: None }.result(3, "tracks"), Err("1 of 3 tracks failed (see Log)".into()));
+        let mut album = Failures::default();
+        album.add_error("Network error".into());
+        failed.merge(album);
+        failed.merge(Failures::default());
+        assert_eq!(failed.result(5, "files"), Err("2 of 5 files failed: Network error".into()));
+    }
 
     #[test]
     fn refresh_keeps_what_the_lookup_lacks() {
