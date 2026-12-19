@@ -92,11 +92,15 @@ pub fn find(album: &Album) -> Result<Option<Release>, String> {
     }
     // Artist names can differ in punctuation ("RUN DMC", "Run‐DMC"): candidates() checks the artist.
     queries.push(format!("release:\"{}\"", quote(base)));
+    // YouTube Music adds subtitles ("Digan Lo Que Digan: Banda Sonora Original De La Pe").
+    if let Some((title, _)) = base.split_once(": ").filter(|(t, _)| !t.trim().is_empty()) {
+        queries.push(format!("artist:\"{}\" AND release:\"{}\"", quote(artist), quote(title.trim())));
+    }
 
     let mut tried = Vec::new();
     for query in queries {
         let search = get("release", &[("query", &query), ("limit", "100")])?;
-        for id in candidates(&search, album.tracks.len(), artist) {
+        for id in candidates(&search, album.tracks.len(), &album.artists) {
             if tried.len() == MAX_CANDIDATES {
                 return Ok(None);
             }
@@ -118,9 +122,11 @@ fn quote(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
-/// Releases by `artist` with `tracks` tracks in total, best first: digital, then
-/// CD, then anything else (vinyl splits albums into sides), then the earliest date.
-fn candidates(search: &Value, tracks: usize, artist: &str) -> Vec<String> {
+/// Releases by one of `artists` with `tracks` tracks in total, best first:
+/// digital, then CD, then anything else (vinyl splits albums into sides), then
+/// the earliest date. YouTube Music may credit more artists than MusicBrainz
+/// ("Hillsong En Español, Hillsong UNITED" for Hillsong UNITED's album).
+fn candidates(search: &Value, tracks: usize, artists: &[String]) -> Vec<String> {
     let rank = |format: Option<&str>| match format {
         Some("Digital Media") => 0,
         Some("CD") => 1,
@@ -132,7 +138,7 @@ fn candidates(search: &Value, tracks: usize, artist: &str) -> Vec<String> {
         .unwrap_or_default()
         .iter()
         .filter(|r| r["track-count"].as_u64() == Some(tracks as u64))
-        .filter(|r| by_artist(r, artist))
+        .filter(|r| artists.iter().any(|a| by_artist(r, a)))
         .filter_map(|r| {
             let media = r["media"].as_array()?;
             let worst = media.iter().map(|m| rank(m["format"].as_str())).max()?;
@@ -247,12 +253,15 @@ fn matches(album: &Album, release: &Release) -> bool {
         return false;
     }
     let pairs = || album.tracks.iter().zip(&mb);
-    let lengths = pairs().all(|(t, m)| match (t.duration, m.length) {
-        (Some(a), Some(b)) => a.abs_diff(b) <= MAX_LENGTH_DIFF,
-        _ => true,
-    });
+    let lengths = pairs()
+        .filter(|(t, m)| match (t.duration, m.length) {
+            (Some(a), Some(b)) => a.abs_diff(b) <= MAX_LENGTH_DIFF,
+            _ => true,
+        })
+        .count();
     let titles = pairs().filter(|(t, m)| music::same_title(&t.title, &m.title)).count();
-    lengths && titles * 10 >= mb.len() * 9
+    // At least 90% of each, so one track of a longer album may differ (another edit).
+    lengths * 10 >= mb.len() * 9 && titles * 10 >= mb.len() * 9
 }
 
 /// Takes disc and track numbers, titles, track artists and credits, sort
@@ -311,13 +320,13 @@ mod tests {
 
     #[test]
     fn candidate_order() {
-        let ram = candidates(&fixture("mb_search_ram"), 13, "Daft Punk");
+        let ram = candidates(&fixture("mb_search_ram"), 13, &["Daft Punk".into()]);
         assert_eq!(ram.len(), MAX_CANDIDATES);
         assert_eq!(ram[0], "5000a285-b67e-4cfc-b54b-2b98f1810d2e");
-        assert!(candidates(&fixture("mb_search_ram"), 13, "Someone Else").is_empty());
+        assert!(candidates(&fixture("mb_search_ram"), 13, &["Someone Else".into()]).is_empty());
         let deftones = fixture("mb_search_deftones");
-        assert_eq!(candidates(&deftones, 78, "DEFTONES"), ["9d69611c-2d01-411f-9e09-225698d8ef3c"]);
-        assert!(candidates(&deftones, 77, "Deftones").is_empty());
+        assert_eq!(candidates(&deftones, 78, &["DEFTONES".into()]), ["9d69611c-2d01-411f-9e09-225698d8ef3c"]);
+        assert!(candidates(&deftones, 77, &["Deftones".into()]).is_empty());
     }
 
     #[test]
@@ -401,8 +410,13 @@ mod tests {
         let ram = parse_release(&fixture("mb_release_ram")).unwrap();
         assert!(!matches(&crate::ytm::fixture_album("deftones"), &ram));
         let mut album = crate::ytm::fixture_album("ram");
-        album.tracks[4].duration = album.tracks[4].duration.map(|d| d + MAX_LENGTH_DIFF + 1);
+        for t in &mut album.tracks[3..5] {
+            t.duration = t.duration.map(|d| d + MAX_LENGTH_DIFF + 1);
+        }
         assert!(!matches(&album, &ram));
+        // One track of 13 may have another length.
+        album.tracks[3].duration = album.tracks[3].duration.map(|d| d - MAX_LENGTH_DIFF - 1);
+        assert!(matches(&album, &ram));
         let mut album = crate::ytm::fixture_album("ram");
         for t in &mut album.tracks[..2] {
             t.title = "Something else".into();
