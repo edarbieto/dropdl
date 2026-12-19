@@ -16,7 +16,7 @@ The audio choice is a small setting (MP3 / M4A), not a format picker.
 
 ## Folder layout
 
-The library root is `dropdl` in the user's Music folder (`~/Music/dropdl`, `%USERPROFILE%\Music\dropdl`; `library::root`), shown as "Music library" under "Save to". Without a Music folder (some Linux setups) the output folder is used. Everything a library job downloads goes there, also playlist items without an album and the plain fallback when the lookup fails.
+The library root is `dropdl` in the user's Music folder (`~/Music/dropdl`, `%USERPROFILE%\Music\dropdl`; `library::root`), shown as "Music library" under "Save to". Without a Music folder (some Linux setups) the output folder is used. **Change…** picks another folder (`Settings::library_dir`, used through `Settings::library`) and **Reset** goes back to the default. Changing it moves nothing: new downloads, the skip check, Refresh metadata and rebuilds use the new folder, and songs already downloaded stay where they are. A picked folder that no longer exists (a drive that isn't connected) falls back to the default at startup (`Settings::repair`). Everything a library job downloads goes there, also playlist items without an album and the plain fallback when the lookup fails.
 
 ```
 <library root>/

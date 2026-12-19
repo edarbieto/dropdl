@@ -49,7 +49,7 @@ On a result, **➡** opens an album, artist or playlist so you can pick single s
 
 - **Video sites** (YouTube, TikTok, Instagram, Facebook, X, Vimeo, Zoom, …): an **MP4** file (H.264 video, AAC audio) that plays on phones, TVs and editors.
 - **Audio sites** (SoundCloud, Bandcamp, Mixcloud, Audiomack): an **M4A** file with the original audio (not re-encoded), cover art and tags. Choose **MP3** instead if your player needs it.
-- **YouTube Music** songs, albums, artists and playlists go into a music library in the **dropdl** folder inside your **Music** folder:
+- **YouTube Music** songs, albums, artists and playlists go into a music library in the **dropdl** folder inside your **Music** folder (**Change…** next to **Music library** picks another one; songs already downloaded stay where they are):
 
   ```
   Music/dropdl/
