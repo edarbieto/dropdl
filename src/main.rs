@@ -68,6 +68,8 @@ struct Settings {
     synced_lyrics: bool,
     /// yt-dlp browser name to read cookies from, if connected.
     browser: Option<String>,
+    /// Music library folder picked by the user; `None` is `library::root`.
+    library_dir: Option<PathBuf>,
 }
 
 impl Default for Settings {
@@ -80,16 +82,26 @@ impl Default for Settings {
             audio_format: AudioFormat::M4a,
             synced_lyrics: true,
             browser: None,
+            library_dir: None,
         }
     }
 }
 
 impl Settings {
+    /// Where YouTube Music audio goes.
+    fn library(&self) -> PathBuf {
+        self.library_dir.clone().unwrap_or_else(|| library::root(&self.out_dir))
+    }
+
     /// Fixes values saved by older versions or on another computer.
     fn repair(mut self) -> Self {
         // The saved folder may not exist when the app is run from a USB drive on another PC.
         if !self.out_dir.is_dir() {
             self.out_dir = Settings::default().out_dir;
+        }
+        // A library on a drive that isn't connected goes back to the default.
+        if self.library_dir.as_ref().is_some_and(|d| !d.is_dir()) {
+            self.library_dir = None;
         }
         // Older versions offered more browsers, and a portable copy may come from another platform.
         if self.browser.as_deref().is_some_and(|b| job::browser(b).is_none()) {
@@ -546,7 +558,7 @@ impl App {
         }
         let saved = saved.map(rebuild::Saved::files).unwrap_or_default();
         let (id, tx, repaint) = (review.id, self.tx.clone(), ctx.clone());
-        let library = library::root(&self.settings.out_dir);
+        let library = self.settings.library();
         rebuild::spawn(dir, library, saved, again, review.cancel.clone(), move |event| {
             let _ = tx.send(Msg::Rebuild(id, event));
             repaint.request_repaint();
@@ -822,7 +834,7 @@ impl App {
             url: j.url.clone(),
             mode: j.mode,
             audio_format: j.audio_format,
-            out_dir: if in_library { library::root(&self.settings.out_dir) } else { self.settings.out_dir.clone() },
+            out_dir: if in_library { self.settings.library() } else { self.settings.out_dir.clone() },
             browser: self.settings.browser.clone(),
             template: None,
             synced_lyrics: self.settings.synced_lyrics,
@@ -1039,15 +1051,27 @@ impl App {
                 self.settings.out_dir = dir;
             }
         });
-        let library = library::root(&self.settings.out_dir);
+        let library = self.settings.library();
         let mut rebuild = None;
         ui.horizontal(|ui| {
             ui.label("Music library:");
-            if library != self.settings.out_dir
-                && ui.link(display_path(&library)).on_hover_text("YouTube Music audio downloads go here. Open folder").clicked()
-            {
+            if ui.link(display_path(&library)).on_hover_text("YouTube Music audio downloads go here. Open folder").clicked() {
                 let _ = std::fs::create_dir_all(&library);
                 open_path(&library);
+            }
+            if ui
+                .small_button("Change…")
+                .on_hover_text("New downloads go to the folder you pick. Songs already downloaded stay where they are")
+                .clicked()
+                && let Some(dir) = rfd::FileDialog::new().set_directory(&library).pick_folder()
+            {
+                self.settings.library_dir = Some(dir);
+            }
+            let default = library::root(&self.settings.out_dir);
+            if self.settings.library_dir.is_some()
+                && ui.small_button("Reset").on_hover_text(format!("Back to {}", display_path(&default))).clicked()
+            {
+                self.settings.library_dir = None;
             }
             let refreshing = self.jobs.iter().any(|j| j.refresh && matches!(j.status, Status::Queued | Status::Running | Status::Processing(_)));
             let refresh = ui
@@ -1502,7 +1526,7 @@ impl App {
 
     fn job_list(&mut self, ui: &mut egui::Ui) {
         let (mut remove, mut connect, mut retried) = (None, false, false);
-        let out_dir = self.settings.out_dir.clone();
+        let (out_dir, library) = (self.settings.out_dir.clone(), self.settings.library());
         let offer_connect = self.settings.browser.is_none() && !self.show_browser;
         for j in &mut self.jobs {
             ui.horizontal(|ui| {
@@ -1555,7 +1579,7 @@ impl App {
                                     match &j.file {
                                         Some(f) => reveal(f),
                                         None if j.rebuild.is_some() || j.refresh || library::handles(&j.url, j.mode) => {
-                                            open_path(&library::root(&out_dir))
+                                            open_path(&library)
                                         }
                                         None => open_path(&out_dir),
                                     }
@@ -1852,6 +1876,17 @@ mod tests {
         assert_eq!(saved("firefox").repair().browser.as_deref(), Some("firefox"));
         let missing = Settings { out_dir: "/no/such/folder".into(), ..Settings::default() };
         assert_eq!(missing.repair().out_dir, Settings::default().out_dir);
+    }
+
+    #[test]
+    fn library_folder() {
+        let default = Settings::default();
+        assert_eq!(default.library(), library::root(&default.out_dir));
+        let picked = Settings { library_dir: Some(std::env::temp_dir()), ..Settings::default() };
+        assert_eq!(picked.repair().library(), std::env::temp_dir());
+        // A library on a drive that isn't connected goes back to the default.
+        let gone = Settings { library_dir: Some("/no/such/folder".into()), ..Settings::default() };
+        assert_eq!(gone.repair().library_dir, None);
     }
 
     #[test]
