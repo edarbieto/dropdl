@@ -37,6 +37,8 @@ When a new dropdl is out, **⬆ Update to …** appears below the indicators: cl
 
 Paste as many links as you like: they wait in a queue and download one after another. Files go to your **Downloads** folder; use **Change…** to pick another one.
 
+The list is kept when you close dropdl: finished downloads are still there next time, and downloads that were waiting or running start again. **Clear list** removes the finished ones (the files stay). A failed or cancelled download can be started again with **Retry**.
+
 ### Search music
 
 Type something that isn't a link in the box and press Enter to search YouTube Music. Pick **Songs**, **Albums**, **Artists** or **Playlists**, and press **⬇** on a result to add it to the queue. Results always go to the music library as audio, whatever the mode. An artist asks first, because it queues all their releases. **Load more** shows the next results, and **Close** goes back to the queue.

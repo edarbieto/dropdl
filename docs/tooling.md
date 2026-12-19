@@ -8,7 +8,8 @@ On startup, dropdl resolves two folders (`src/paths.rs`):
 <folder containing dropdl.exe / dropdl>/
 ├── dropdl.exe
 ├── bin/       yt-dlp, deno, ffmpeg, ffprobe
-└── config/    app.ron (settings: output folder, mode, audio format, Firefox connection)
+└── config/    app.ron (settings: output folder, mode, audio format, Firefox connection),
+               history.json (the download list), rebuild-*.json (saved rebuild reviews)
 ```
 
 - They are created if missing and checked for write access, so the whole app can be carried on a USB drive.

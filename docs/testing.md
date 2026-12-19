@@ -116,6 +116,8 @@ All platforms:
 - [ ] A private or removed video fails with a short message ("This video is private", "Unavailable: …"); yt-dlp's own `ERROR:` line is in the Log.
 - [ ] An age-restricted YouTube video without a connected browser says "This needs a login" with a **Connect Firefox** button that opens the Connect panel.
 - [ ] **Retry** also appears on cancelled rows.
+- [ ] Closing and reopening dropdl keeps the list: finished rows show the same labels and **Show in folder** works; a download that was queued or running starts again (albums skip the tracks they have). A deleted file opens its folder instead.
+- [ ] **Clear list** removes the finished rows and keeps queued and running ones; after a restart they stay gone.
 - [ ] Cancelling an album mid-way leaves no `.dropdl-*` file in the album folder.
 - [ ] A YouTube Music playlist with songs and videos puts the songs in their album folders and the videos in a folder named after the playlist; progress shows `[i/n]` over the whole playlist.
 - [ ] A YouTube Music artist link (e.g. Glassjaw, `https://music.youtube.com/channel/UC7u7YhIifuby0fhcU3f4AjQ`) shows "✔ Glassjaw — 6 releases queued" and one job per release, all with the same audio format; each lands in `Glassjaw/<Release> (Year)/`.
