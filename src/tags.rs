@@ -212,6 +212,70 @@ pub fn read_own(path: &Path) -> (Option<String>, Option<String>) {
     }
 }
 
+/// Tags a library song should have, for the library check.
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+pub enum Field {
+    Title,
+    Artist,
+    AlbumArtist,
+    Album,
+    Track,
+    Year,
+    Genre,
+    Cover,
+    Lyrics,
+}
+
+impl Field {
+    pub const ALL: [Field; 9] = [
+        Field::Title,
+        Field::Artist,
+        Field::AlbumArtist,
+        Field::Album,
+        Field::Track,
+        Field::Year,
+        Field::Genre,
+        Field::Cover,
+        Field::Lyrics,
+    ];
+
+    pub fn label(self) -> &'static str {
+        match self {
+            Field::Title => "title",
+            Field::Artist => "artist",
+            Field::AlbumArtist => "album artist",
+            Field::Album => "album",
+            Field::Track => "track number",
+            Field::Year => "year",
+            Field::Genre => "genre",
+            Field::Cover => "cover",
+            Field::Lyrics => "lyrics",
+        }
+    }
+}
+
+/// The fields a file's tags lack; all of them for an unreadable file or one
+/// without tags.
+pub fn missing(path: &Path) -> Vec<Field> {
+    let Ok(file) = lofty::read_from_path(path) else { return Field::ALL.to_vec() };
+    let Some(tag) = file.primary_tag().or(file.first_tag()) else { return Field::ALL.to_vec() };
+    let has = |key: ItemKey| tag.get_string(key).is_some_and(|s| !s.trim().is_empty());
+    Field::ALL
+        .into_iter()
+        .filter(|field| match field {
+            Field::Title => !has(ItemKey::TrackTitle),
+            Field::Artist => !has(ItemKey::TrackArtist),
+            Field::AlbumArtist => !has(ItemKey::AlbumArtist),
+            Field::Album => !has(ItemKey::AlbumTitle),
+            Field::Track => tag.track().is_none(),
+            Field::Year => !has(ItemKey::RecordingDate) && !has(ItemKey::Year),
+            Field::Genre => !has(ItemKey::Genre),
+            Field::Cover => tag.pictures().is_empty(),
+            Field::Lyrics => !has(ItemKey::UnsyncLyrics) && !has(ItemKey::Lyrics),
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -242,6 +306,22 @@ mod tests {
             assert_eq!((old.genre, old.lyrics.as_deref()), (album.genre.clone(), Some("[00:01.00] La")), "{ext}");
             assert_eq!((old.cover.as_deref(), old.musicbrainz), (Some(&COVER[..]), true), "{ext}");
         }
+    }
+
+    #[test]
+    fn missing_fields() {
+        for ext in ["m4a", "mp3"] {
+            let path = audio(&format!("missing-{ext}"), ext);
+            assert_eq!(missing(&path), Field::ALL, "{ext}");
+            let mut album = matched("ram");
+            album.genre = None;
+            write(&path, &album, &album.tracks[0], None, None, Some("140")).unwrap();
+            assert_eq!(missing(&path), [Field::Genre, Field::Cover, Field::Lyrics], "{ext}");
+            album.genre = Some("Electronic".into());
+            write(&path, &album, &album.tracks[0], Some(&COVER), Some("La"), Some("140")).unwrap();
+            assert!(missing(&path).is_empty(), "{ext}");
+        }
+        assert_eq!(missing(Path::new("/no/such/file.m4a")), Field::ALL);
     }
 
     fn matched(name: &str) -> Album {

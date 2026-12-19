@@ -114,14 +114,15 @@ pub fn classify(url: &str) -> Option<Link> {
 
 /// Words that mark a trailing "(…)", "[…]" or " - …" as a version or guest
 /// note rather than part of the title.
-const VERSION_WORDS: [&str; 12] = [
+const VERSION_WORDS: [&str; 15] = [
     "feat", "ft.", "with ", "mono", "stereo", "remaster", "deluxe", "edition", "expanded", "anniversary", "bonus",
-    "version",
+    "version", "(live", "[live", "- live",
 ];
 
 /// A title without version and guest notes: "Respect (Mono)", "Come Together -
-/// Remastered 2009" and "Get Lucky (feat. Pharrell Williams)" become "Respect",
-/// "Come Together" and "Get Lucky", as MusicBrainz names them.
+/// Remastered 2009", "Get Lucky (feat. Pharrell Williams)" and "Es Tiempo
+/// (Live)" become "Respect", "Come Together", "Get Lucky" and "Es Tiempo", as
+/// MusicBrainz names them.
 pub fn base_title(s: &str) -> &str {
     let mut t = s.trim();
     while let Some(i) = [" (", " [", " - "].iter().filter_map(|sep| t.rfind(sep)).max() {
@@ -291,6 +292,12 @@ mod tests {
         assert_eq!(base_title("My Own Summer (Shove It)"), "My Own Summer (Shove It)");
         assert_eq!(base_title("MOTOMAMI +"), "MOTOMAMI +");
         assert_eq!(base_title("Awesome Mix Vol. 1 & Vol. 2"), "Awesome Mix Vol. 1 & Vol. 2");
+        // Live notes, as YouTube Music adds them to live albums and their songs.
+        assert_eq!(base_title("Unidos Permanecemos (Live)"), "Unidos Permanecemos");
+        assert_eq!(base_title("Fuego De Dios (Live)"), "Fuego De Dios");
+        assert_eq!(base_title("Hey Jude - Live at Wembley"), "Hey Jude");
+        assert_eq!(base_title("Sorrow (Deliverance)"), "Sorrow (Deliverance)");
+        assert_eq!(base_title("Stayin' Alive (Alive Mix)"), "Stayin' Alive (Alive Mix)");
     }
 
     /// Prints what dropdl finds for YouTube Music links (song, album, album

@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod check;
 mod history;
 mod job;
 mod library;
@@ -122,6 +123,13 @@ enum Msg {
     Preview(u64, preview::Event),
     Update(update::Event),
     Rebuild(u64, rebuild::Event),
+    Check(u64, check::Event),
+}
+
+/// The library check before a metadata refresh.
+enum LibraryCheck {
+    Reading { id: u64, cancel: Arc<AtomicBool>, done: usize, total: usize },
+    Ready(check::Report),
 }
 
 /// dropdl's own update, once a newer release exists.
@@ -175,8 +183,10 @@ struct Job {
     queued: usize,
     /// A library rebuild's files, instead of a link.
     rebuild: Option<Arc<Vec<library::RebuildItem>>>,
-    /// A metadata refresh of the whole library, instead of a link.
+    /// A metadata refresh of the library, instead of a link.
     refresh: bool,
+    /// The files a refresh is limited to; `None` refreshes every file.
+    refresh_paths: Option<Arc<Vec<PathBuf>>>,
     pid: Arc<Mutex<Option<u32>>>,
     cancel: Arc<AtomicBool>,
 }
@@ -200,6 +210,7 @@ impl Job {
             queued: 0,
             rebuild: None,
             refresh: false,
+            refresh_paths: None,
             pid: Arc::default(),
             cancel: Arc::default(),
         }
@@ -224,6 +235,7 @@ impl Job {
             queued: e.queued,
             rebuild: e.rebuild,
             refresh: e.refresh,
+            refresh_paths: e.refresh_paths,
             ..Job::new(id, e.url, e.mode, e.audio_format)
         }
     }
@@ -249,6 +261,7 @@ impl Job {
             queued: self.queued,
             rebuild: self.rebuild.clone(),
             refresh: self.refresh,
+            refresh_paths: self.refresh_paths.clone(),
         }
     }
 
@@ -349,6 +362,8 @@ struct App {
     last_rebuild: u64,
     /// The list changed since `config/history.json` was written.
     history_dirty: bool,
+    check: Option<LibraryCheck>,
+    last_check: u64,
 }
 
 impl App {
@@ -388,6 +403,8 @@ impl App {
             rebuild: None,
             last_rebuild: 0,
             history_dirty: false,
+            check: None,
+            last_check: 0,
         };
         let saved = history::load(&app.dirs.config);
         app.next_id = saved.len();
@@ -796,6 +813,16 @@ impl App {
                         }
                     }
                 }
+                Msg::Check(id, event) => {
+                    let Some(LibraryCheck::Reading { id: live, done, total, .. }) = self.check.as_mut() else { continue };
+                    if *live != id {
+                        continue;
+                    }
+                    match event {
+                        check::Event::Progress(d, t) => (*done, *total) = (d, t),
+                        check::Event::Done(report) => self.check = Some(LibraryCheck::Ready(report)),
+                    }
+                }
                 Msg::Preview(id, event) => {
                     let Some(p) = self.preview.as_mut().filter(|p| p.id == id) else { continue };
                     match event {
@@ -828,7 +855,7 @@ impl App {
             return;
         };
         j.status = Status::Running;
-        let (items, refresh) = (j.rebuild.clone(), j.refresh);
+        let (items, refresh, only) = (j.rebuild.clone(), j.refresh, j.refresh_paths.clone());
         let in_library = items.is_some() || refresh || library::handles(&j.url, j.mode);
         let req = Request {
             url: j.url.clone(),
@@ -846,7 +873,7 @@ impl App {
                 ctx.request_repaint();
             };
             let result = if refresh {
-                library::run_refresh(&req, &cancel, send)
+                library::run_refresh(&req, only.as_deref().map(Vec::as_slice), &cancel, send)
             } else if let Some(items) = items {
                 library::run_rebuild(&req, &tools, &pid, &cancel, &items, send)
             } else if in_library {
@@ -1066,23 +1093,22 @@ impl App {
                 && let Some(dir) = rfd::FileDialog::new().set_directory(&library).pick_folder()
             {
                 self.settings.library_dir = Some(dir);
+                self.close_check();
             }
             let default = library::root(&self.settings.out_dir);
             if self.settings.library_dir.is_some()
                 && ui.small_button("Reset").on_hover_text(format!("Back to {}", display_path(&default))).clicked()
             {
                 self.settings.library_dir = None;
+                self.close_check();
             }
             let refreshing = self.jobs.iter().any(|j| j.refresh && matches!(j.status, Status::Queued | Status::Running | Status::Processing(_)));
             let refresh = ui
-                .add_enabled(!refreshing, egui::Button::new("Refresh metadata").small())
-                .on_hover_text("Looks up the tags, cover and lyrics of the library's songs again: completes what's missing and applies Synced lyrics. The audio isn't changed")
+                .add_enabled(!refreshing && self.check.is_none(), egui::Button::new("Refresh metadata").small())
+                .on_hover_text("Checks which songs lack tags, cover or lyrics, then looks them up again. The audio isn't changed")
                 .clicked();
             if refresh {
-                self.push_job(String::new(), Mode::Audio, self.settings.audio_format);
-                self.jobs[0].label = "Refresh metadata".into();
-                self.jobs[0].collection = "Refresh metadata".into();
-                self.jobs[0].refresh = true;
+                self.start_check(ui.ctx());
             }
             if ui
                 .small_button("Rebuild from folder…")
@@ -1094,6 +1120,104 @@ impl App {
         });
         if let Some(dir) = rebuild {
             self.start_rebuild(dir, false, ui.ctx());
+        }
+        if self.check.is_some() {
+            self.check_panel(ui);
+        }
+    }
+
+    /// Reads the library's tags on a thread; the panel shows the result.
+    fn start_check(&mut self, ctx: &egui::Context) {
+        self.close_check();
+        self.last_check += 1;
+        let (id, cancel) = (self.last_check, Arc::new(AtomicBool::new(false)));
+        let (tx, repaint) = (self.tx.clone(), ctx.clone());
+        check::spawn(self.settings.library(), cancel.clone(), move |event| {
+            let _ = tx.send(Msg::Check(id, event));
+            repaint.request_repaint();
+        });
+        self.check = Some(LibraryCheck::Reading { id, cancel, done: 0, total: 0 });
+    }
+
+    fn close_check(&mut self) {
+        if let Some(LibraryCheck::Reading { cancel, .. }) = self.check.take() {
+            cancel.store(true, Ordering::Relaxed);
+        }
+    }
+
+    /// Queues a metadata refresh; `only` limits it to some files.
+    fn queue_refresh(&mut self, only: Option<Vec<PathBuf>>) {
+        let name = match &only {
+            Some(paths) if paths.len() == 1 => "Refresh metadata (1 song)".to_string(),
+            Some(paths) => format!("Refresh metadata ({} songs)", paths.len()),
+            None => "Refresh metadata".into(),
+        };
+        self.push_job(String::new(), Mode::Audio, self.settings.audio_format);
+        let j = &mut self.jobs[0];
+        j.label = name.clone();
+        j.collection = name;
+        j.refresh = true;
+        j.refresh_paths = only.map(Arc::new);
+    }
+
+    fn check_panel(&mut self, ui: &mut egui::Ui) {
+        let library = self.settings.library();
+        let (mut close, mut refresh) = (false, None);
+        egui::Frame::group(ui.style()).show(ui, |ui| {
+            ui.set_width(ui.available_width());
+            match &self.check {
+                Some(LibraryCheck::Reading { done, total, .. }) => {
+                    ui.horizontal(|ui| {
+                        ui.spinner();
+                        let progress = if *total > 0 { format!(" {done}/{total}") } else { String::new() };
+                        ui.label(format!("Checking the library…{progress}"));
+                        close = ui.small_button("Cancel").clicked();
+                    });
+                }
+                Some(LibraryCheck::Ready(report)) => {
+                    ui.label(report.summary());
+                    if !report.songs.is_empty() {
+                        egui::CollapsingHeader::new(format!("Show the {} files", report.songs.len())).show(ui, |ui| {
+                            egui::ScrollArea::vertical().max_height(160.0).auto_shrink([false, true]).show(ui, |ui| {
+                                for song in &report.songs {
+                                    let name = song.path.strip_prefix(&library).unwrap_or(&song.path);
+                                    let missing: Vec<&str> = song.missing.iter().map(|f| f.label()).collect();
+                                    let line = format!("{} — no {}", name.display(), missing.join(", "));
+                                    if ui.link(egui::RichText::new(line).small()).on_hover_text("Show in folder").clicked() {
+                                        reveal(&song.path);
+                                    }
+                                }
+                            });
+                        });
+                    }
+                    ui.horizontal(|ui| {
+                        let incomplete = report.incomplete();
+                        if ui
+                            .add_enabled(!incomplete.is_empty(), egui::Button::new(format!("Refresh incomplete ({})", incomplete.len())))
+                            .on_hover_text("Looks up the songs that lack something")
+                            .clicked()
+                        {
+                            refresh = Some(Some(incomplete));
+                        }
+                        if ui
+                            .add_enabled(report.total > 0, egui::Button::new(format!("Refresh all ({})", report.total)))
+                            .on_hover_text("Looks up every song again: applies Synced lyrics, picks up newer MusicBrainz data and moves files to their folder")
+                            .clicked()
+                        {
+                            refresh = Some(None);
+                        }
+                        close = ui.button("Close").clicked();
+                    });
+                }
+                None => {}
+            }
+        });
+        if let Some(only) = refresh {
+            self.queue_refresh(only);
+            close = true;
+        }
+        if close {
+            self.close_check();
         }
     }
 
@@ -1986,6 +2110,8 @@ mod tests {
             rebuild: None,
             last_rebuild: 0,
             history_dirty: false,
+            check: None,
+            last_check: 0,
         };
         (app, tx)
     }
@@ -2177,6 +2303,29 @@ mod tests {
         app.clear_finished();
         assert_eq!(app.jobs.len(), 1);
         assert_eq!(app.jobs[0].url, "https://x.com/a");
+    }
+
+    #[test]
+    fn check_then_refresh_incomplete() {
+        let (mut app, tx) = test_app();
+        app.check = Some(LibraryCheck::Reading { id: 1, cancel: Arc::default(), done: 0, total: 0 });
+        tx.send(Msg::Check(1, check::Event::Progress(20, 40))).unwrap();
+        app.handle_messages();
+        assert!(matches!(app.check, Some(LibraryCheck::Reading { done: 20, total: 40, .. })));
+        // An older check's result is ignored.
+        tx.send(Msg::Check(0, check::Event::Done(check::Report::default()))).unwrap();
+        app.handle_messages();
+        assert!(matches!(app.check, Some(LibraryCheck::Reading { .. })));
+        tx.send(Msg::Check(1, check::Event::Done(check::Report { total: 40, songs: vec![] }))).unwrap();
+        app.handle_messages();
+        assert!(matches!(app.check, Some(LibraryCheck::Ready(_))));
+
+        app.queue_refresh(Some(vec!["a.m4a".into(), "b.m4a".into()]));
+        let j = &app.jobs[0];
+        assert!(j.refresh && j.refresh_paths.as_ref().unwrap().len() == 2);
+        assert_eq!(j.name(), "Refresh metadata (2 songs)");
+        // Retry after a restart refreshes the same files.
+        assert_eq!(Job::restore(0, j.entry()).refresh_paths.unwrap().len(), 2);
     }
 
     #[test]

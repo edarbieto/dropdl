@@ -426,10 +426,15 @@ fn by_album(
 /// (found ones only). Albums whose MusicBrainz lookup fails are left as they
 /// are, and values the new lookup lacks are kept (`keep_old`). A file whose
 /// path changes with the new tags is moved when the new path is free.
-pub fn run_refresh(req: &Request, cancel: &AtomicBool, mut on_event: impl FnMut(Event)) -> Result<(), String> {
+/// `only` limits it to some files (the library check's incomplete ones).
+pub fn run_refresh(req: &Request, only: Option<&[PathBuf]>, cancel: &AtomicBool, mut on_event: impl FnMut(Event)) -> Result<(), String> {
     let root = &req.out_dir;
     on_event(Event::Processing("Reading the library".into()));
-    let paths: Vec<PathBuf> = rebuild::files(root, cancel).into_iter().filter(|p| rebuild::can_keep(p)).collect();
+    let only: Option<std::collections::HashSet<&PathBuf>> = only.map(|o| o.iter().collect());
+    let paths: Vec<PathBuf> = rebuild::files(root, cancel)
+        .into_iter()
+        .filter(|p| rebuild::can_keep(p) && only.as_ref().is_none_or(|o| o.contains(p)))
+        .collect();
     if cancel.load(Ordering::Relaxed) {
         return Err("cancelled".into());
     }
@@ -1219,7 +1224,7 @@ mod e2e {
         req.synced_lyrics = false;
         let refresh = || {
             let mut done = Vec::new();
-            let result = run_refresh(&req, &AtomicBool::new(false), |e| match e {
+            let result = run_refresh(&req, None, &AtomicBool::new(false), |e| match e {
                 Event::Done(p) => done.push(p),
                 Event::Log(l) => println!("{l}"),
                 Event::Skipped(p) => panic!("skipped: {}", p.display()),
