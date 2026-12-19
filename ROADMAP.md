@@ -131,7 +131,7 @@ Agreed December 2026, one branch each, in this order.
 - [x] "Retry" button on failed and cancelled items
 - [x] Download history: the list survives a restart (`config/history.json`, last 500 entries, Clear list); queued jobs are restored and start again
 - [x] Choose the music library folder (default stays `Music/dropdl`; changing it doesn't move files)
-- [ ] Check library: list the library's files that lack tags (artist, album artist, album, title, track number, year, genre, cover; lyrics as a softer note) and refresh the selected ones
+- [x] Refresh metadata checks first: read the library's tags offline, show what's missing (title, artist, album artist, album, track number, year, genre, cover, lyrics), then **Refresh incomplete** (default) or **Refresh all**. Every check starts from scratch, so songs a refresh couldn't complete are offered again
 
 ## Next
 

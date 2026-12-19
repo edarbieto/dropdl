@@ -1,6 +1,6 @@
 # Architecture
 
-dropdl is a single binary. `paths.rs` resolves the data folders (`bin/`, `config/`) before the window opens. `main.rs`, `tools.rs` and `job.rs` are shown below. `library.rs` runs music library downloads (YouTube Music songs, albums, artists and playlists): `music.rs`, `ytm.rs` and `musicbrainz.rs` look up the album, `job.rs` downloads each track, `lyrics.rs` finds lyrics, and `tags.rs` writes the tags. `search.rs` holds search results, opened pages and covers, using `ytm.rs`, `preview.rs` plays song previews, and `rebuild.rs` scans a folder and matches its files for a library rebuild, which `library.rs` then adds (see music-library.md). `update.rs` replaces dropdl with a newer release (see release.md). `history.rs` keeps the download list between runs.
+dropdl is a single binary. `paths.rs` resolves the data folders (`bin/`, `config/`) before the window opens. `main.rs`, `tools.rs` and `job.rs` are shown below. `library.rs` runs music library downloads (YouTube Music songs, albums, artists and playlists): `music.rs`, `ytm.rs` and `musicbrainz.rs` look up the album, `job.rs` downloads each track, `lyrics.rs` finds lyrics, and `tags.rs` writes the tags. `search.rs` holds search results, opened pages and covers, using `ytm.rs`, `preview.rs` plays song previews, and `rebuild.rs` scans a folder and matches its files for a library rebuild, which `library.rs` then adds (see music-library.md). `update.rs` replaces dropdl with a newer release (see release.md). `history.rs` keeps the download list between runs. `check.rs` reads the library's tags for the check before a metadata refresh.
 
 ```
 ┌──────────── main.rs (UI thread) ─────────────┐
@@ -39,6 +39,7 @@ Cancel sets the job's shared `cancel` flag and kills the running yt-dlp; `librar
 | `Update(event)` | update threads | shows **⬆ Update to …** and its progress; on success closes the app, which starts the new build from `on_exit`, after eframe has saved the settings; on failure opens the release page |
 | `Search(id, event)` | search threads | adds a page of results, an opened page or a cover to the open search; other ids are dropped |
 | `Preview(id, event)` | preview thread | marks the preview as playing or ended; other ids are dropped |
+| `Check(id, event)` | library check thread | updates the check's progress, then shows its report; other ids are dropped |
 
 ## Persistence
 
