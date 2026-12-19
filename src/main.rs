@@ -1,5 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
+mod history;
 mod job;
 mod library;
 mod lyrics;
@@ -150,10 +151,13 @@ struct Job {
     label: String,
     frac: Option<f32>,
     item: Option<(u32, u32)>,
-    files: Vec<PathBuf>,
+    /// The first file, for Show in folder.
+    file: Option<PathBuf>,
+    /// Files downloaded or skipped.
+    count: usize,
     /// Album or playlist name; `title` is then the current track.
     collection: String,
-    /// Files in `files` that already existed.
+    /// Files in `count` that already existed.
     skipped: usize,
     /// Release jobs an artist job added.
     queued: usize,
@@ -166,6 +170,85 @@ struct Job {
 }
 
 impl Job {
+    fn new(id: usize, url: String, mode: Mode, audio_format: AudioFormat) -> Self {
+        Job {
+            id,
+            url,
+            mode,
+            audio_format,
+            status: Status::Queued,
+            title: String::new(),
+            label: String::new(),
+            frac: None,
+            item: None,
+            file: None,
+            count: 0,
+            collection: String::new(),
+            skipped: 0,
+            queued: 0,
+            rebuild: None,
+            refresh: false,
+            pid: Arc::default(),
+            cancel: Arc::default(),
+        }
+    }
+
+    /// A job from the saved list; one that was running starts again.
+    fn restore(id: usize, e: history::Entry) -> Self {
+        let status = match e.state {
+            history::State::Queued => Status::Queued,
+            history::State::Done => Status::Done,
+            history::State::Failed(error) => Status::Failed(error),
+            history::State::Cancelled => Status::Cancelled,
+        };
+        Job {
+            status,
+            title: e.title,
+            label: e.label,
+            file: e.file,
+            count: e.count,
+            collection: e.collection,
+            skipped: e.skipped,
+            queued: e.queued,
+            rebuild: e.rebuild,
+            refresh: e.refresh,
+            ..Job::new(id, e.url, e.mode, e.audio_format)
+        }
+    }
+
+    fn entry(&self) -> history::Entry {
+        let state = match &self.status {
+            Status::Queued | Status::Running | Status::Processing(_) => history::State::Queued,
+            Status::Done => history::State::Done,
+            Status::Failed(e) => history::State::Failed(e.clone()),
+            Status::Cancelled => history::State::Cancelled,
+        };
+        history::Entry {
+            url: self.url.clone(),
+            mode: self.mode,
+            audio_format: self.audio_format,
+            state,
+            title: self.title.clone(),
+            label: self.label.clone(),
+            collection: self.collection.clone(),
+            file: self.file.clone(),
+            count: self.count,
+            skipped: self.skipped,
+            queued: self.queued,
+            rebuild: self.rebuild.clone(),
+            refresh: self.refresh,
+        }
+    }
+
+    fn add_file(&mut self, path: PathBuf) {
+        self.file.get_or_insert(path);
+        self.count += 1;
+    }
+
+    fn finished(&self) -> bool {
+        matches!(self.status, Status::Done | Status::Failed(_) | Status::Cancelled)
+    }
+
     /// What the row shows while it runs: the link, the title, or
     /// "Album · Track" for albums and playlists.
     fn name(&self) -> String {
@@ -184,14 +267,15 @@ impl Job {
         self.status = Status::Queued;
         self.frac = None;
         self.item = None;
-        self.files.clear();
+        self.file = None;
+        self.count = 0;
         self.skipped = 0;
         self.queued = 0;
         self.cancel = Arc::default();
     }
 
     fn done_label(&self) -> String {
-        let (n, k) = (self.files.len(), self.skipped);
+        let (n, k) = (self.count, self.skipped);
         if self.queued > 0 {
             return format!("✔ {} — {} releases queued", self.title, self.queued);
         }
@@ -251,6 +335,8 @@ struct App {
     /// An open library rebuild review; it replaces the queue until closed.
     rebuild: Option<rebuild::Review>,
     last_rebuild: u64,
+    /// The list changed since `config/history.json` was written.
+    history_dirty: bool,
 }
 
 impl App {
@@ -289,7 +375,11 @@ impl App {
             release_page: None,
             rebuild: None,
             last_rebuild: 0,
+            history_dirty: false,
         };
+        let saved = history::load(&app.dirs.config);
+        app.next_id = saved.len();
+        app.jobs = saved.into_iter().enumerate().map(|(id, e)| Job::restore(id, e)).collect();
         preview::clear();
         update::clear();
         app.log(format!("dropdl {} ({} {})", env!("CARGO_PKG_VERSION"), std::env::consts::OS, std::env::consts::ARCH));
@@ -417,29 +507,23 @@ impl App {
     }
 
     fn push_job(&mut self, url: String, mode: Mode, audio_format: AudioFormat) {
-        self.jobs.insert(
-            0,
-            Job {
-                id: self.next_id,
-                url,
-                mode,
-                audio_format,
-                status: Status::Queued,
-                title: String::new(),
-                label: String::new(),
-                frac: None,
-                item: None,
-                files: Vec::new(),
-                collection: String::new(),
-                skipped: 0,
-                queued: 0,
-                rebuild: None,
-                refresh: false,
-                pid: Arc::default(),
-                cancel: Arc::default(),
-            },
-        );
+        self.jobs.insert(0, Job::new(self.next_id, url, mode, audio_format));
         self.next_id += 1;
+        self.history_dirty = true;
+    }
+
+    fn save_history(&mut self) {
+        self.history_dirty = false;
+        let entries: Vec<_> = self.jobs.iter().map(Job::entry).collect();
+        if let Err(e) = history::save(&self.dirs.config, &entries) {
+            self.log(format!("history not saved: {e}"));
+        }
+    }
+
+    /// Removes the finished rows; queued and running jobs stay.
+    fn clear_finished(&mut self) {
+        self.jobs.retain(|j| !j.finished());
+        self.history_dirty = true;
     }
 
     /// Queues a search result. Results are music, so they always go to the
@@ -627,11 +711,11 @@ impl App {
                         }
                         Event::Processing(step) => j.status = Status::Processing(step),
                         Event::Done(path) => {
-                            j.files.push(path);
+                            j.add_file(path);
                             j.status = Status::Running;
                         }
                         Event::Skipped(path) => {
-                            j.files.push(path);
+                            j.add_file(path);
                             j.skipped += 1;
                         }
                         Event::Collection(name) => j.collection = name,
@@ -646,6 +730,7 @@ impl App {
                         Ok(()) => Status::Done,
                         Err(e) => Status::Failed(e),
                     };
+                    self.history_dirty = true;
                 }
                 Msg::Cookies(browser, result) => {
                     if result.is_ok() {
@@ -1416,7 +1501,7 @@ impl App {
     }
 
     fn job_list(&mut self, ui: &mut egui::Ui) {
-        let (mut remove, mut connect) = (None, false);
+        let (mut remove, mut connect, mut retried) = (None, false, false);
         let out_dir = self.settings.out_dir.clone();
         let offer_connect = self.settings.browser.is_none() && !self.show_browser;
         for j in &mut self.jobs {
@@ -1446,6 +1531,7 @@ impl App {
                         && ui.small_button("Retry").on_hover_text("Queue it again").clicked()
                     {
                         j.retry();
+                        retried = true;
                     }
                     ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                         ui.label(egui::RichText::new(kind).small().weak());
@@ -1466,7 +1552,7 @@ impl App {
                             }
                             Status::Done => {
                                 if ui.link(j.done_label()).on_hover_text("Show in folder").clicked() {
-                                    match j.files.first() {
+                                    match &j.file {
                                         Some(f) => reveal(f),
                                         None if j.rebuild.is_some() || j.refresh || library::handles(&j.url, j.mode) => {
                                             open_path(&library::root(&out_dir))
@@ -1498,6 +1584,7 @@ impl App {
         if let Some(id) = remove {
             self.jobs.retain(|j| j.id != id);
         }
+        self.history_dirty |= remove.is_some() || retried;
         self.show_browser |= connect;
     }
 }
@@ -1533,6 +1620,9 @@ impl eframe::App for App {
             }
         }
         self.schedule(&ctx);
+        if self.history_dirty {
+            self.save_history();
+        }
 
         egui::Frame::central_panel(ui.style()).show(ui, |ui| {
             ui.set_min_size(ui.available_size());
@@ -1587,6 +1677,12 @@ impl eframe::App for App {
                 }
                 if self.search.is_some() || self.rebuild.is_some() {
                     self.queue_strip(ui);
+                } else if self.jobs.iter().any(Job::finished) {
+                    ui.with_layout(egui::Layout::right_to_left(egui::Align::Center), |ui| {
+                        if ui.small_button("Clear list").on_hover_text("Removes the finished downloads from the list. The files stay").clicked() {
+                            self.clear_finished();
+                        }
+                    });
                 }
             });
             if self.show_log {
@@ -1606,6 +1702,8 @@ impl eframe::App for App {
     }
 
     fn on_exit(&mut self, _gl: Option<&eframe::glow::Context>) {
+        // Running jobs are saved as queued, so they start again next time.
+        self.save_history();
         self.stop_preview();
         preview::clear();
         // eframe has saved the settings by now, so the new build reads them.
@@ -1852,6 +1950,7 @@ mod tests {
             release_page: None,
             rebuild: None,
             last_rebuild: 0,
+            history_dirty: false,
         };
         (app, tx)
     }
@@ -2015,7 +2114,34 @@ mod tests {
         app.jobs[0].retry();
         let j = &app.jobs[0];
         assert!(matches!(j.status, Status::Queued));
-        assert!(j.files.is_empty() && j.skipped == 0 && !j.cancel.load(Ordering::Relaxed));
+        assert!(j.file.is_none() && j.count == 0 && j.skipped == 0 && !j.cancel.load(Ordering::Relaxed));
+    }
+
+    #[test]
+    fn history_restores_the_list() {
+        let (mut app, tx) = test_app();
+        app.push_job("https://music.youtube.com/browse/MPREb_1".into(), Mode::Auto, AudioFormat::M4a);
+        app.push_job("https://x.com/a".into(), Mode::Video, AudioFormat::Mp3);
+        let send = |id, e| tx.send(Msg::Job(id, e)).unwrap();
+        send(0, Event::Collection("Downface – Within".into()));
+        send(0, Event::Skipped("01 - Lowmen.m4a".into()));
+        send(0, Event::Done("02 - Purge.m4a".into()));
+        tx.send(Msg::JobEnd(0, Ok(()))).unwrap();
+        send(1, Event::Processing("Converting".into()));
+        app.handle_messages();
+        assert!(app.history_dirty);
+
+        let restored: Vec<Job> = app.jobs.iter().map(Job::entry).enumerate().map(|(i, e)| Job::restore(i, e)).collect();
+        // The running job starts again; the finished one keeps its row.
+        assert!(matches!(restored[0].status, Status::Queued));
+        assert_eq!((restored[0].mode, restored[0].audio_format), (Mode::Video, AudioFormat::Mp3));
+        assert!(matches!(restored[1].status, Status::Done));
+        assert_eq!(restored[1].done_label(), "✔ Downface – Within — 2 tracks (1 skipped)");
+        assert_eq!(restored[1].file, Some("01 - Lowmen.m4a".into()));
+
+        app.clear_finished();
+        assert_eq!(app.jobs.len(), 1);
+        assert_eq!(app.jobs[0].url, "https://x.com/a");
     }
 
     #[test]
@@ -2054,18 +2180,18 @@ mod tests {
         let j = &mut app.jobs[0];
         assert_eq!(j.done_label(), "✔ https://x.com/a");
         j.title = "Get Lucky".into();
-        j.files = vec!["a".into()];
+        j.count = 1;
         assert_eq!(j.done_label(), "✔ Get Lucky");
         j.skipped = 1;
         assert_eq!(j.done_label(), "✔ Get Lucky (already downloaded)");
         j.skipped = 0;
-        j.files = vec!["a".into(), "b".into()];
+        j.count = 2;
         assert_eq!(j.done_label(), "✔ Get Lucky (2 files)");
         j.collection = "Downface alone".into();
         assert_eq!(j.done_label(), "✔ Downface alone — 2 tracks");
         j.skipped = 2;
         assert_eq!(j.done_label(), "✔ Downface alone — 2 tracks (all skipped)");
-        j.files = vec!["a".into()];
+        j.count = 1;
         j.skipped = 0;
         assert_eq!(j.done_label(), "✔ Downface alone — 1 track");
         j.queued = 6;
