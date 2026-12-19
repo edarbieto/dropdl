@@ -117,6 +117,7 @@ All platforms:
 - [ ] An age-restricted YouTube video without a connected browser says "This needs a login" with a **Connect Firefox** button that opens the Connect panel.
 - [ ] **Retry** also appears on cancelled rows.
 - [ ] Closing and reopening dropdl keeps the list: finished rows show the same labels and **Show in folder** works; a download that was queued or running starts again (albums skip the tracks they have). A deleted file opens its folder instead.
+- [ ] **Change…** next to **Music library** picks another folder: the link shows it, a YouTube Music song lands there, and the skip check, **Refresh metadata** and **Rebuild from folder…** use it. **Reset** goes back to `Music/dropdl`. A picked folder that was deleted or on a disconnected drive goes back to the default after a restart.
 - [ ] **Clear list** removes the finished rows and keeps queued and running ones; after a restart they stay gone.
 - [ ] Cancelling an album mid-way leaves no `.dropdl-*` file in the album folder.
 - [ ] A YouTube Music playlist with songs and videos puts the songs in their album folders and the videos in a folder named after the playlist; progress shows `[i/n]` over the whole playlist.

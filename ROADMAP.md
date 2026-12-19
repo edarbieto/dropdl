@@ -130,7 +130,7 @@ Agreed December 2026, one branch each, in this order.
 - [x] Clearer error messages for common failures (login required, private, geo-blocked, rate-limited, unavailable, unsupported, network), with a button to connect Firefox; albums and playlists show the last track's error
 - [x] "Retry" button on failed and cancelled items
 - [x] Download history: the list survives a restart (`config/history.json`, last 500 entries, Clear list); queued jobs are restored and start again
-- [ ] Choose the music library folder (default stays `Music/dropdl`; changing it doesn't move files)
+- [x] Choose the music library folder (default stays `Music/dropdl`; changing it doesn't move files)
 - [ ] Check library: list the library's files that lack tags (artist, album artist, album, title, track number, year, genre, cover; lyrics as a softer note) and refresh the selected ones
 
 ## Next

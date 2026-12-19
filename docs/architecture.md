@@ -42,7 +42,7 @@ Cancel sets the job's shared `cancel` flag and kills the running yt-dlp; `librar
 
 ## Persistence
 
-eframe's `persistence` feature stores `Settings` (output dir, mode, audio format, browser) in `config/app.ron` (`NativeOptions::persistence_path`). `Settings::repair` fixes loaded values: if the saved output folder doesn't exist, e.g. when running from a USB drive on another PC, the default Downloads folder is used, and a browser this platform doesn't offer (`job::browsers`: Chromium browsers in older versions, Chrome from a portable copy made on a Mac) is disconnected.
+eframe's `persistence` feature stores `Settings` (output dir, mode, audio format, browser, music library folder) in `config/app.ron` (`NativeOptions::persistence_path`). `Settings::repair` fixes loaded values: if the saved output folder doesn't exist, e.g. when running from a USB drive on another PC, the default Downloads folder is used, a missing music library folder goes back to `Music/dropdl`, and a browser this platform doesn't offer (`job::browsers`: Chromium browsers in older versions, Chrome from a portable copy made on a Mac) is disconnected.
 
 The download list is saved in `config/history.json` (`history::save`, through a temp file and a rename) on the next frame after it changes (a job added, ended, retried or removed, **Clear list**) and on exit. It keeps the newest 500 jobs (`history::MAX`) with their link, mode, audio format, end state, names, first file and counts. Jobs that were queued or running are saved as queued, so they start again on the next run; a rebuild keeps its file list until it is done, so **Retry** works after a restart. An unreadable file starts an empty list.
 
