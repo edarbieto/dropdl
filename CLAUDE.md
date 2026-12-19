@@ -35,6 +35,7 @@ src/ytm.rs     YouTube Music innertube client and page parsers, including search
 src/rebuild.rs library rebuild: folder scan, matching each file on YouTube Music, review state
 src/search.rs  music search: results per tab, opened pages, covers, the result row
 src/preview.rs song previews: Apple's clip or 30 s through yt-dlp, played with the system's player
+src/history.rs the download list between runs: config/history.json, newest 500, queued and running jobs restored as queued
 src/update.rs  updates dropdl itself from its GitHub releases: checksum, swap next to the running app, restart
 src/musicbrainz.rs  MusicBrainz search, release matching, apply to Album
 src/tags.rs    writes music tags, cover and lyrics into M4A/MP3 files (lofty), cover.jpg

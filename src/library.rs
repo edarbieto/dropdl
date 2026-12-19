@@ -263,7 +263,7 @@ fn download_tracks(
 }
 
 /// What a rebuild does with a file.
-#[derive(Clone, Copy, Debug, PartialEq)]
+#[derive(Clone, Copy, Debug, PartialEq, serde::Serialize, serde::Deserialize)]
 pub enum Action {
     /// Copies the file into the library with dropdl's tags (MP3 and M4A).
     Keep,
@@ -275,7 +275,7 @@ pub enum Action {
 }
 
 /// A file of a rebuild and the song it matched.
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, serde::Serialize, serde::Deserialize)]
 pub struct RebuildItem {
     pub source: PathBuf,
     pub video_id: String,
