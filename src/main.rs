@@ -130,8 +130,9 @@ enum Msg {
 enum LibraryCheck {
     /// `outcomes` come from the refresh that started this check.
     Reading { id: u64, cancel: Arc<AtomicBool>, done: usize, total: usize, outcomes: HashMap<PathBuf, check::Outcome> },
-    /// `filter` shows only the songs that lack one field.
-    Ready { report: check::Report, filter: Option<tags::Field> },
+    /// `filter` shows only the songs that lack one field; `links` are the
+    /// links typed or pasted per folder, `open` the folders shown open.
+    Ready { report: check::Report, filter: Option<tags::Field>, links: HashMap<PathBuf, String>, open: Vec<PathBuf> },
 }
 
 /// dropdl's own update, once a newer release exists.
@@ -189,6 +190,8 @@ struct Job {
     refresh: bool,
     /// The files a refresh is limited to; `None` refreshes every file.
     refresh_paths: Option<Arc<Vec<PathBuf>>>,
+    /// A link pasted in the library check for those files (`library::pasted`).
+    refresh_link: Option<String>,
     /// What a refresh did with each file, for the check that follows it.
     outcomes: HashMap<PathBuf, check::Outcome>,
     pid: Arc<Mutex<Option<u32>>>,
@@ -215,6 +218,7 @@ impl Job {
             rebuild: None,
             refresh: false,
             refresh_paths: None,
+            refresh_link: None,
             outcomes: HashMap::new(),
             pid: Arc::default(),
             cancel: Arc::default(),
@@ -241,6 +245,7 @@ impl Job {
             rebuild: e.rebuild,
             refresh: e.refresh,
             refresh_paths: e.refresh_paths,
+            refresh_link: e.refresh_link,
             ..Job::new(id, e.url, e.mode, e.audio_format)
         }
     }
@@ -267,6 +272,7 @@ impl Job {
             rebuild: self.rebuild.clone(),
             refresh: self.refresh,
             refresh_paths: self.refresh_paths.clone(),
+            refresh_link: self.refresh_link.clone(),
         }
     }
 
@@ -838,7 +844,7 @@ impl App {
                         check::Event::Done(mut report) => {
                             report.explain(outcomes);
                             self.log(format!("Library check: {}", report.summary()));
-                            self.check = Some(LibraryCheck::Ready { report, filter: None });
+                            self.check = Some(LibraryCheck::Ready { report, filter: None, links: HashMap::new(), open: Vec::new() });
                         }
                     }
                 }
@@ -874,7 +880,7 @@ impl App {
             return;
         };
         j.status = Status::Running;
-        let (items, refresh, only) = (j.rebuild.clone(), j.refresh, j.refresh_paths.clone());
+        let (items, refresh, only, link) = (j.rebuild.clone(), j.refresh, j.refresh_paths.clone(), j.refresh_link.clone());
         let in_library = items.is_some() || refresh || library::handles(&j.url, j.mode);
         let req = Request {
             url: j.url.clone(),
@@ -892,7 +898,7 @@ impl App {
                 ctx.request_repaint();
             };
             let result = if refresh {
-                library::run_refresh(&req, only.as_deref().map(Vec::as_slice), &cancel, send)
+                library::run_refresh(&req, only.as_deref().map(Vec::as_slice), link.as_deref(), &cancel, send)
             } else if let Some(items) = items {
                 library::run_rebuild(&req, &tools, &pid, &cancel, &items, send)
             } else if in_library {
@@ -1168,12 +1174,18 @@ impl App {
         }
     }
 
-    /// Queues a metadata refresh; `only` limits it to some files.
-    fn queue_refresh(&mut self, only: Option<Vec<PathBuf>>) {
-        let name = match &only {
-            Some(paths) if paths.len() == 1 => "Refresh metadata (1 song)".to_string(),
-            Some(paths) => format!("Refresh metadata ({} songs)", paths.len()),
-            None => "Refresh metadata".into(),
+    /// Queues a metadata refresh; `only` limits it to some files, and `link`
+    /// is one pasted for them.
+    fn queue_refresh(&mut self, only: Option<Vec<PathBuf>>, link: Option<String>) {
+        let songs = match &only {
+            Some(paths) if paths.len() == 1 => Some("1 song".to_string()),
+            Some(paths) => Some(format!("{} songs", paths.len())),
+            None => None,
+        };
+        let name = match (songs, &link) {
+            (Some(songs), Some(_)) => format!("Refresh metadata ({songs}, pasted link)"),
+            (Some(songs), None) => format!("Refresh metadata ({songs})"),
+            (None, _) => "Refresh metadata".into(),
         };
         self.push_job(String::new(), Mode::Audio, self.settings.audio_format);
         let j = &mut self.jobs[0];
@@ -1181,6 +1193,7 @@ impl App {
         j.collection = name;
         j.refresh = true;
         j.refresh_paths = only.map(Arc::new);
+        j.refresh_link = link;
     }
 
     fn check_panel(&mut self, ui: &mut egui::Ui) {
@@ -1197,7 +1210,7 @@ impl App {
                         close = ui.small_button("Cancel").clicked();
                     });
                 }
-                Some(LibraryCheck::Ready { report, filter }) => {
+                Some(LibraryCheck::Ready { report, filter, links, open }) => {
                     // The counts filter the list: click one to see only those songs, again to see all.
                     ui.horizontal_wrapped(|ui| {
                         ui.label(report.heading());
@@ -1210,7 +1223,8 @@ impl App {
                     });
                     let groups = report.groups(*filter);
                     if !groups.is_empty() {
-                        egui::ScrollArea::vertical().max_height(200.0).auto_shrink([false, true]).show(ui, |ui| {
+                        let mut now_open = Vec::new();
+                        egui::ScrollArea::vertical().max_height(220.0).auto_shrink([false, true]).show(ui, |ui| {
                             for group in &groups {
                                 let dir = group.dir.strip_prefix(&library).unwrap_or(group.dir);
                                 let songs = if group.songs.len() == 1 { "1 song".to_string() } else { format!("{} songs", group.songs.len()) };
@@ -1219,7 +1233,7 @@ impl App {
                                 if let Some(why) = shared {
                                     head = format!("{head} — {why}");
                                 }
-                                egui::CollapsingHeader::new(egui::RichText::new(head).small()).id_salt((group.dir, *filter)).show(ui, |ui| {
+                                let shown = egui::CollapsingHeader::new(egui::RichText::new(head).small()).id_salt((group.dir, *filter)).show(ui, |ui| {
                                     for song in &group.songs {
                                         let name = song.path.file_name().unwrap_or_default().to_string_lossy();
                                         let mut line = format!("{name} — {}", song.lacks());
@@ -1230,9 +1244,30 @@ impl App {
                                             reveal(&song.path);
                                         }
                                     }
+                                    // The search can't find some songs, or finds another version: a link says which.
+                                    let text = links.entry(group.dir.to_path_buf()).or_default();
+                                    ui.horizontal(|ui| {
+                                        ui.add(egui::TextEdit::singleline(text).hint_text("YouTube Music or MusicBrainz link").desired_width(280.0));
+                                        let valid = library::pasted(text).is_some();
+                                        if ui
+                                            .add_enabled(valid, egui::Button::new("Use link").small())
+                                            .on_hover_text("Looks up these songs with this YouTube Music album or song instead of searching, or with this MusicBrainz release")
+                                            .clicked()
+                                        {
+                                            let paths = group.songs.iter().map(|s| s.path.clone()).collect();
+                                            refresh = Some((Some(paths), Some(text.trim().to_string())));
+                                        }
+                                        if !text.trim().is_empty() && !valid {
+                                            ui.label(egui::RichText::new("not a YouTube Music album or song, or a MusicBrainz release").small().weak());
+                                        }
+                                    });
                                 });
+                                if shown.openness > 0.0 {
+                                    now_open.push(group.dir.to_path_buf());
+                                }
                             }
                         });
+                        *open = now_open;
                     }
                     ui.horizontal(|ui| {
                         let incomplete = report.incomplete(*filter);
@@ -1241,14 +1276,14 @@ impl App {
                             None => (format!("Refresh incomplete ({})", incomplete.len()), "Looks up the songs that lack something".to_string()),
                         };
                         if ui.add_enabled(!incomplete.is_empty(), egui::Button::new(label)).on_hover_text(hover).clicked() {
-                            refresh = Some(Some(incomplete));
+                            refresh = Some((Some(incomplete), None));
                         }
                         if ui
                             .add_enabled(report.total > 0, egui::Button::new(format!("Refresh all ({})", report.total)))
                             .on_hover_text("Looks up every song again: applies Synced lyrics, picks up newer MusicBrainz data and moves files to their folder")
                             .clicked()
                         {
-                            refresh = Some(None);
+                            refresh = Some((None, None));
                         }
                         close = ui.button("Close").clicked();
                     });
@@ -1256,8 +1291,8 @@ impl App {
                 None => {}
             }
         });
-        if let Some(only) = refresh {
-            self.queue_refresh(only);
+        if let Some((only, link)) = refresh {
+            self.queue_refresh(only, link);
             close = true;
         }
         if close {
@@ -1804,11 +1839,20 @@ impl eframe::App for App {
                     _ => None,
                 })
             });
-            // With a review row open, a link is meant for that row.
+            // With a review row open, a link is meant for that row; with one
+            // folder of the library check open, a YouTube Music or MusicBrainz link is meant for it.
+            let check_folder = match &mut self.check {
+                Some(LibraryCheck::Ready { links, open, .. }) if open.len() == 1 => Some((links, open[0].clone())),
+                _ => None,
+            };
             if let Some(r) = self.rebuild.as_mut().filter(|r| r.open.is_some())
                 && let Some(text) = &pasted
             {
                 r.link = text.trim().to_string();
+            } else if let Some((links, dir)) = check_folder
+                && let Some(text) = pasted.as_ref().filter(|t| library::pasted(t).is_some())
+            {
+                links.insert(dir, text.trim().to_string());
             } else if let Some(text) = pasted
                 && !self.enqueue(&text)
             {
@@ -2369,12 +2413,17 @@ mod tests {
         app.handle_messages();
         assert!(matches!(app.check, Some(LibraryCheck::Ready { filter: None, .. })));
 
-        app.queue_refresh(Some(vec!["a.m4a".into(), "b.m4a".into()]));
+        app.queue_refresh(Some(vec!["a.m4a".into(), "b.m4a".into()]), None);
         let j = &app.jobs[0];
         assert!(j.refresh && j.refresh_paths.as_ref().unwrap().len() == 2);
         assert_eq!(j.name(), "Refresh metadata (2 songs)");
         // Retry after a restart refreshes the same files.
         assert_eq!(Job::restore(0, j.entry()).refresh_paths.unwrap().len(), 2);
+        app.queue_refresh(Some(vec!["c.m4a".into()]), Some("https://youtu.be/dQw4w9WgXcQ".into()));
+        assert_eq!(app.jobs[0].name(), "Refresh metadata (1 song, pasted link)");
+        assert_eq!(Job::restore(0, app.jobs[0].entry()).refresh_link.as_deref(), Some("https://youtu.be/dQw4w9WgXcQ"));
+        app.jobs.remove(0);
+        let j = &app.jobs[0];
 
         // The refresh's outcomes go to the check that follows it.
         let id = j.id;

@@ -10,7 +10,7 @@ use std::sync::{Arc, Mutex};
 use crate::check::Outcome;
 use crate::job::{self, AudioFormat, Event, Mode, Request, Tools};
 use crate::music::{self, Album, Link, Track};
-use crate::{lyrics, rebuild, tags, ytm};
+use crate::{lyrics, musicbrainz, rebuild, tags, ytm};
 
 /// Longest file or folder name in bytes, to stay within Windows path limits.
 const MAX_NAME: usize = 120;
@@ -421,15 +421,116 @@ fn by_album(
     Ok((albums, failed))
 }
 
+/// A link pasted in the library check for some files.
+#[derive(Debug, PartialEq)]
+pub enum Pasted {
+    /// A YouTube Music song or album, used instead of searching for the files.
+    YouTube(Link),
+    /// A MusicBrainz release or release group, used instead of searching MusicBrainz.
+    MusicBrainz(musicbrainz::Pasted),
+}
+
+pub fn pasted(text: &str) -> Option<Pasted> {
+    if let Some(mb) = musicbrainz::pasted(text) {
+        return Some(Pasted::MusicBrainz(mb));
+    }
+    if let Some(id) = rebuild::pasted_song(text).as_ref().and_then(rebuild::video_id) {
+        return Some(Pasted::YouTube(Link::Song(id)));
+    }
+    match music::classify(text.trim())? {
+        link @ (Link::Album(_) | Link::AlbumPlaylist(_)) => Some(Pasted::YouTube(link)),
+        _ => None,
+    }
+}
+
+/// A file to refresh: its song, the song's album when known, and its `DROPDL_FORMAT`.
+type Found<'a> = (&'a PathBuf, String, Option<String>, Option<String>);
+
+/// The files matched to a pasted song or album instead of searching: a
+/// song link for one file is that song; otherwise each file takes the
+/// album's track with its song id or the same title, whatever the length.
+fn pinned<'a>(
+    yt: &mut ytm::Client,
+    paths: &[&'a PathBuf],
+    link: &Link,
+    failed: &mut u32,
+    on_event: &mut impl FnMut(Event),
+) -> Result<Vec<Found<'a>>, String> {
+    let format = |source: &rebuild::Source| match source.own_id {
+        Some(_) => source.own_format.clone(),
+        None => inferred_format(source),
+    };
+    if let (Link::Song(id), &[path]) = (link, paths) {
+        return Ok(vec![(path, id.clone(), None, format(&rebuild::read(path)))]);
+    }
+    on_event(Event::Processing("Reading the pasted album".into()));
+    let album_id = music::album_ids(yt, link)?.into_iter().next().ok_or("YouTube Music: no album for the pasted link")?;
+    let album = yt.album(&album_id)?;
+    let mut used = vec![false; album.tracks.len()];
+    let mut found = Vec::new();
+    for &path in paths {
+        let source = rebuild::read(path);
+        let track = album.tracks.iter().enumerate().position(|(i, t)| {
+            !used[i] && t.video_id.is_some() && (t.video_id == source.own_id || music::same_title(&t.title, &source.title))
+        });
+        match track {
+            Some(i) => {
+                used[i] = true;
+                let id = album.tracks[i].video_id.clone().unwrap_or_default();
+                found.push((path, id, Some(album_id.clone()), format(&source)));
+            }
+            None => {
+                on_event(Event::Log(format!("not on the pasted album \"{}\": {}", album.title, path.display())));
+                on_event(Event::Outcome(path.clone(), Outcome::Failed));
+                *failed += 1;
+            }
+        }
+    }
+    Ok(found)
+}
+
+/// The YouTube Music album of a pasted MusicBrainz release, found by its
+/// title and artist.
+fn youtube_album(yt: &mut ytm::Client, release: &musicbrainz::Pasted) -> Result<Link, String> {
+    let (title, artists) = musicbrainz::named(release)?;
+    let query = format!("{} {title}", artists.first().map_or("", String::as_str));
+    let page = yt.search(&query, ytm::Kind::Album)?;
+    let hit = pick_album(&page.hits, &title, &artists).ok_or_else(|| format!("YouTube Music: no album \"{title}\" found"))?;
+    music::classify(&hit.url).ok_or_else(|| format!("YouTube Music: unexpected album link {}", hit.url))
+}
+
+/// The album result with the release's title, else its base title (no
+/// "(Deluxe Edition)"), by one of its artists.
+fn pick_album<'a>(hits: &'a [ytm::Hit], title: &str, artists: &[String]) -> Option<&'a ytm::Hit> {
+    let albums: Vec<&ytm::Hit> = hits
+        .iter()
+        .filter(|h| h.kind == ytm::Kind::Album)
+        .filter(|h| artists.iter().any(|a| music::simplify(&h.subtitle).contains(&music::simplify(a))))
+        .collect();
+    let exact = albums.iter().find(|h| music::simplify(&h.title) == music::simplify(title));
+    exact.or_else(|| albums.iter().find(|h| music::normalize(&h.title) == music::normalize(title))).copied()
+}
+
 /// Looks up the tags, cover and lyrics of the library's MP3 and M4A files
 /// again and rewrites them, without touching the audio. Files with
 /// `DROPDL_ID` use their song; older dropdl files are matched by their tags
 /// (found ones only). Albums whose MusicBrainz lookup fails are left as they
 /// are, and values the new lookup lacks are kept (`keep_old`). A file whose
 /// path changes with the new tags is moved when the new path is free.
-/// `only` limits it to some files (the library check's incomplete ones).
-pub fn run_refresh(req: &Request, only: Option<&[PathBuf]>, cancel: &AtomicBool, mut on_event: impl FnMut(Event)) -> Result<(), String> {
+/// `only` limits it to some files (the library check's incomplete ones), and
+/// `link` is one pasted for them (`pasted`).
+pub fn run_refresh(
+    req: &Request,
+    only: Option<&[PathBuf]>,
+    link: Option<&str>,
+    cancel: &AtomicBool,
+    mut on_event: impl FnMut(Event),
+) -> Result<(), String> {
     let root = &req.out_dir;
+    let link = match link {
+        Some(text) => Some(pasted(text).ok_or_else(|| format!("not a YouTube Music or MusicBrainz link: {text}"))?),
+        None => None,
+    };
     on_event(Event::Processing("Reading the library".into()));
     let only: Option<std::collections::HashSet<&PathBuf>> = only.map(|o| o.iter().collect());
     let paths: Vec<PathBuf> = rebuild::files(root, cancel)
@@ -442,15 +543,40 @@ pub fn run_refresh(req: &Request, only: Option<&[PathBuf]>, cancel: &AtomicBool,
     let total = paths.len() as u32;
     let mut yt = ytm::Client::new();
     let mut failed = 0;
-    // Per file: its song, and its DROPDL_FORMAT.
-    let mut found: Vec<(&PathBuf, String, Option<String>, Option<String>)> = Vec::new();
-    for (i, path) in paths.iter().enumerate() {
+    let mut found: Vec<Found> = Vec::new();
+    let all: Vec<&PathBuf> = paths.iter().collect();
+    match &link {
+        Some(Pasted::YouTube(link)) => found = pinned(&mut yt, &all, link, &mut failed, &mut on_event)?,
+        // Older files take the release's album on YouTube Music, whatever their length.
+        Some(Pasted::MusicBrainz(release)) => {
+            let older: Vec<&PathBuf> = all.iter().copied().filter(|p| tags::read_own(p).0.is_none()).collect();
+            if !older.is_empty() {
+                on_event(Event::Processing("Finding the pasted release on YouTube Music".into()));
+                match youtube_album(&mut yt, release) {
+                    Ok(album) => found = pinned(&mut yt, &older, &album, &mut failed, &mut on_event)?,
+                    Err(e) => {
+                        on_event(Event::Log(e));
+                        for &path in &older {
+                            on_event(Event::Outcome(path.clone(), Outcome::NotOnYouTubeMusic));
+                            failed += 1;
+                        }
+                    }
+                }
+            }
+        }
+        None => {}
+    }
+    let search = !matches!(link, Some(Pasted::YouTube(_)));
+    for (i, path) in paths.iter().enumerate().filter(|_| search) {
         if cancel.load(Ordering::Relaxed) {
             return Err("cancelled".into());
         }
         let source = rebuild::read(path);
         if let Some(id) = source.own_id.clone() {
             found.push((path, id, None, source.own_format));
+            continue;
+        }
+        if link.is_some() {
             continue;
         }
         on_event(Event::Processing(format!("Matching older files [{}/{total}]", i + 1)));
@@ -485,7 +611,10 @@ pub fn run_refresh(req: &Request, only: Option<&[PathBuf]>, cancel: &AtomicBool,
         }
         on_event(Event::Processing(format!("Looking up album {} of {}", n + 1, albums.len())));
         let lines = RefCell::new(Vec::new());
-        let album = music::album_checked(&mut yt, id, &|line| lines.borrow_mut().push(line));
+        let album = match &link {
+            Some(Pasted::MusicBrainz(release)) => music::album_with(&mut yt, id, release).map(|album| (album, false)),
+            _ => music::album_checked(&mut yt, id, &|line| lines.borrow_mut().push(line)),
+        };
         for line in lines.take() {
             on_event(Event::Log(line));
         }
@@ -940,6 +1069,48 @@ mod tests {
     use crate::{musicbrainz, ytm::fixture_album};
 
     #[test]
+    fn pasted_links() {
+        let song = Some(Pasted::YouTube(Link::Song("dQw4w9WgXcQ".into())));
+        assert_eq!(pasted("https://music.youtube.com/watch?v=dQw4w9WgXcQ&list=x"), song);
+        assert_eq!(pasted(" https://youtu.be/dQw4w9WgXcQ "), song);
+        assert_eq!(
+            pasted("https://music.youtube.com/playlist?list=OLAK5uy_abc"),
+            Some(Pasted::YouTube(Link::AlbumPlaylist("OLAK5uy_abc".into())))
+        );
+        assert_eq!(pasted("https://music.youtube.com/browse/MPREb_abc"), Some(Pasted::YouTube(Link::Album("MPREb_abc".into()))));
+        let group = "https://musicbrainz.org/release-group/026877d9-c3cf-3ff4-b530-beb8b01094c8";
+        assert!(matches!(pasted(group), Some(Pasted::MusicBrainz(musicbrainz::Pasted::ReleaseGroup(_)))));
+        // An artist or a playlist is not one album.
+        assert_eq!(pasted("https://music.youtube.com/channel/UCabc"), None);
+        assert_eq!(pasted("https://music.youtube.com/playlist?list=PLabc"), None);
+        assert_eq!(pasted("Blackwater Park"), None);
+    }
+
+    #[test]
+    fn pasted_release_album() {
+        let album = |title: &str, subtitle: &str| ytm::Hit {
+            kind: ytm::Kind::Album,
+            title: title.into(),
+            subtitle: subtitle.into(),
+            artist: String::new(),
+            seconds: None,
+            album: None,
+            explicit: false,
+            thumb: None,
+            url: format!("https://music.youtube.com/browse/MPREb_{}", title.len()),
+        };
+        let hits = [
+            album("Blackwater Park (Legacy Edition)", "Album · Opeth · 2001"),
+            album("Blackwater Park", "Album · Tribute Band · 2010"),
+            album("Blackwater Park", "Album · Opeth · 2001"),
+        ];
+        let opeth = ["Opeth".to_string()];
+        assert_eq!(pick_album(&hits, "Blackwater Park", &opeth).map(|h| &h.subtitle), Some(&hits[2].subtitle));
+        assert_eq!(pick_album(&hits[..1], "Blackwater Park", &opeth).map(|h| &h.title), Some(&hits[0].title), "the base title");
+        assert!(pick_album(&hits, "Deliverance", &opeth).is_none());
+    }
+
+    #[test]
     fn failures_tell_why() {
         assert_eq!(Failures::default().result(3, "tracks"), Ok(()));
         let mut failed = Failures::default();
@@ -1239,7 +1410,7 @@ mod e2e {
         req.synced_lyrics = false;
         let refresh = || {
             let mut done = Vec::new();
-            let result = run_refresh(&req, None, &AtomicBool::new(false), |e| match e {
+            let result = run_refresh(&req, None, None, &AtomicBool::new(false), |e| match e {
                 Event::Done(p) => done.push(p),
                 Event::Log(l) => println!("{l}"),
                 Event::Skipped(p) => panic!("skipped: {}", p.display()),
@@ -1257,6 +1428,29 @@ mod e2e {
         assert!(!lyrics.contains("[00:"), "synced lyrics are off");
         // Again: found by its DROPDL_ID, nothing moves.
         assert_eq!(refresh(), std::slice::from_ref(&path));
+
+        // Pasted links: an album finds the file by its title (no DROPDL_ID),
+        // and a MusicBrainz release group picks its release.
+        tags::write(&path, &album, &track, None, None, None).unwrap();
+        assert_eq!(tags::read_own(&path), (None, None));
+        let pasted = |link: &str| {
+            let mut done = Vec::new();
+            let result = run_refresh(&req, Some(std::slice::from_ref(&path)), Some(link), &AtomicBool::new(false), |e| match e {
+                Event::Done(p) => done.push(p),
+                Event::Log(l) => println!("{l}"),
+                _ => {}
+            });
+            assert!(result.is_ok(), "{result:?}");
+            done
+        };
+        assert_eq!(pasted("https://music.youtube.com/browse/MPREb_K8qWMWVqXGi"), std::slice::from_ref(&path));
+        assert_eq!(tags::read_own(&path).0.as_deref(), Some("zKSsP2084nU"));
+        // Without DROPDL_ID, a MusicBrainz link finds its album on YouTube Music.
+        tags::write(&path, &album, &track, None, None, None).unwrap();
+        let group = "https://musicbrainz.org/release-group/aa997ea0-2936-40bd-884d-3af8a0e064dc";
+        assert_eq!(pasted(group), std::slice::from_ref(&path));
+        assert_eq!(tags::read_own(&path).0.as_deref(), Some("zKSsP2084nU"));
+        assert!(tags::read_old(&path).musicbrainz);
         println!("OK {}", path.display());
     }
 
