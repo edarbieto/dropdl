@@ -5,6 +5,8 @@
 - **Clearer errors:** common failures get a short explanation instead of yt-dlp's message: a login is needed (with a button to connect Firefox), private, not available in your country, the site is limiting requests, removed, unsupported link, or no network. yt-dlp's message is still in the Log. Albums and playlists say why their tracks failed.
 - **Retry** on failed and cancelled downloads queues them again; albums skip the tracks they already have.
 - **Choose the music library folder:** **Change…** next to Music library picks another folder, such as one on an external drive. Songs already downloaded stay where they are; **Reset** goes back to `Music/dropdl`.
+- **Refresh metadata checks first:** it reads the library's tags in seconds, without going online, and shows how many songs lack an artist, year, genre, cover, lyrics and so on, with the list of files. **Refresh incomplete** looks up only those songs; **Refresh all** does the whole library as before. Every check starts from scratch, so songs a refresh couldn't complete are offered again.
+- **More albums match MusicBrainz**, so they get a genre and the other MusicBrainz data: live albums ("(Live)" in the titles), albums YouTube Music credits to more artists than MusicBrainz, titles with a subtitle YouTube Music added, and albums where one track has another length.
 - **The list is kept** when dropdl closes: finished downloads are still there next time, and downloads that were waiting or running start again. **Clear list** removes the finished ones; the files stay.
 
 ## 0.5.1 (2026-12-15)

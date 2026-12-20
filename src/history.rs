@@ -48,6 +48,8 @@ pub struct Entry {
     pub rebuild: Option<Arc<Vec<RebuildItem>>>,
     #[serde(default)]
     pub refresh: bool,
+    #[serde(default)]
+    pub refresh_paths: Option<Arc<Vec<PathBuf>>>,
 }
 
 fn path(config: &Path) -> PathBuf {
@@ -62,12 +64,12 @@ pub fn load(config: &Path) -> Vec<Entry> {
 /// Saves the newest `MAX` entries through a temp file, so a crash never
 /// leaves half a list.
 pub fn save(config: &Path, entries: &[Entry]) -> Result<(), String> {
-    // A finished rebuild can't run again: its file list is dead weight.
+    // A finished job can't run again: its file lists are dead weight.
     let entries: Vec<Entry> = entries
         .iter()
         .take(MAX)
         .cloned()
-        .map(|e| if e.state == State::Done { Entry { rebuild: None, ..e } } else { e })
+        .map(|e| if e.state == State::Done { Entry { rebuild: None, refresh_paths: None, ..e } } else { e })
         .collect();
     let json = serde_json::to_vec(&entries).map_err(|e| e.to_string())?;
     let file = path(config);
@@ -96,6 +98,7 @@ mod tests {
             queued: 0,
             rebuild: None,
             refresh: false,
+            refresh_paths: None,
         }
     }
 

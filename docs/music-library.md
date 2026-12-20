@@ -64,11 +64,12 @@ Before tagging, dropdl looks up the album in [MusicBrainz](https://musicbrainz.o
 1. Search releases (`/ws/2/release?query=…`, up to 100 results), from strict to loose, until a candidate matches:
    1. artist and album title as YouTube Music shows them;
    2. artist and the base title, without version notes: "I Never Loved a Man the Way I Love You (Mono)" → "… Love You" (only when it differs);
-   3. the base title alone, because artist names can differ in punctuation ("RUN DMC" on YouTube Music, "Run‐D.M.C." on MusicBrainz).
+   3. the base title alone, because artist names can differ in punctuation ("RUN DMC" on YouTube Music, "Run‐D.M.C." on MusicBrainz);
+   4. artist and the base title cut at ": ", for subtitles YouTube Music adds ("Digan Lo Que Digan: Banda Sonora Original De La Pe" is MusicBrainz's "Digan lo que digan").
 
    The search's own `tracks:` filter is not used: it missed the 78-track Deftones release.
-2. Keep candidates whose artist credit contains the album artist (compared simplified: lowercase letters and digits, no accents) and whose total track count is the same. Order them: Digital Media, then CD, then anything else (vinyl editions split an album into sides), then the earliest date.
-3. Fetch the details of up to 3 candidates in total, in that order, and take the first one that matches position by position: every duration within ±3 s, and at least 90% of the titles equal after normalizing, or one starting with the other. Prefixes cover hidden tracks (MusicBrainz's "Kill You / Twist (a cappella)" is YouTube Music's "Kill You") and stylized characters that YouTube Music replaces ("K@#ø%!" and "K@#\*%!" normalize to "ko" and "k"); the lengths keep it strict. Normalizing removes trailing version and guest notes (`(feat. …)`, `(Mono)`, `- Remastered 2009`, `[Deluxe Edition]`: words feat, ft., with, mono, stereo, remaster, deluxe, edition, expanded, anniversary, bonus, version), accents, case and punctuation. YouTube Music's "Get Lucky (feat. Pharrell Williams and Nile Rodgers)" is MusicBrainz's "Get Lucky", and "¿Quien Tu Eres?" is "¿Quién tú eres?".
+2. Keep candidates whose artist credit contains one of the album's artists (YouTube Music may credit more: "Hillsong En Español, Hillsong UNITED" for Hillsong UNITED's album; compared simplified: lowercase letters and digits, no accents) and whose total track count is the same. Order them: Digital Media, then CD, then anything else (vinyl editions split an album into sides), then the earliest date.
+3. Fetch the details of up to 3 candidates in total, in that order, and take the first one that matches position by position: at least 90% of the durations within ±3 s (so one track of a longer album may be another edit), and at least 90% of the titles equal after normalizing, or one starting with the other. Prefixes cover hidden tracks (MusicBrainz's "Kill You / Twist (a cappella)" is YouTube Music's "Kill You") and stylized characters that YouTube Music replaces ("K@#ø%!" and "K@#\*%!" normalize to "ko" and "k"); the lengths keep it strict. Normalizing removes trailing version and guest notes (`(feat. …)`, `(Mono)`, `- Remastered 2009`, `[Deluxe Edition]`: words feat, ft., with, mono, stereo, remaster, deluxe, edition, expanded, anniversary, bonus, version, and live notes such as `(Live)` or `- Live at Wembley`), accents, case and punctuation. YouTube Music's "Get Lucky (feat. Pharrell Williams and Nile Rodgers)" is MusicBrainz's "Get Lucky", and "¿Quien Tu Eres?" is "¿Quién tú eres?".
 4. No candidate matches: YouTube Music data only.
 
 From a match dropdl takes the disc numbers and totals, the original release date, the album and track titles, the track artist credits with their join phrases, the artists' sort names, the genre, and the MusicBrainz IDs (the release lookup includes `genres`, so this needs no extra request). The album artist keeps YouTube Music's spelling, also where it appears in track credits ("RUN DMC", not MusicBrainz's "Run‐D.M.C."), so all albums of an artist land in one folder whether they matched or not. Players and servers can still group by the MusicBrainz artist ID. The cover still comes from YouTube Music (always available, square). MusicBrainz allows 1 request per second with a User-Agent that identifies the app; a 503 ("slow down") or a dropped connection is retried twice. One album needs two to six requests.
@@ -148,7 +149,14 @@ The text box searches YouTube Music when its text isn't a link (`job::parse_url`
 
 ## Refresh metadata
 
-**Refresh metadata** (next to the library folder) looks up the tags, cover and lyrics of every MP3 and M4A in the library again (`library::run_refresh`), as one queue job. The audio is never changed. It completes files downloaded before a tag existed (genre, sort names, `DROPDL_*`), applies the **Synced lyrics** setting to existing files, and picks up what MusicBrainz or LRCLIB added since.
+**Refresh metadata** (next to the library folder) works in two steps (decided December 2026):
+
+1. **Check** (`src/check.rs`): a thread reads the tags of every MP3 and M4A in the library, without network, and lists what each file lacks (`tags::missing`): title, artist, album artist, album, track number, year, genre, cover, lyrics. A panel below the library row shows a summary ("240 songs · 15 incomplete: 12 without genre, 3 without cover") and the files with what they lack.
+2. **Refresh incomplete** (the default) refreshes only the incomplete files; **Refresh all** refreshes every file; **Close** does nothing.
+
+Every check starts from scratch: songs a refresh couldn't complete are offered again, so a refresh that skipped albums while MusicBrainz was busy, or ran before LRCLIB had the lyrics, is simply repeated. Some songs never get everything (instrumentals have no lyrics, some albums have no genre on MusicBrainz) and stay in the list.
+
+The refresh looks up the tags, cover and lyrics of the files again (`library::run_refresh`, limited to the check's files when `only` is given), as one queue job. The audio is never changed. It completes files downloaded before a tag existed (genre, sort names, `DROPDL_*`), applies the **Synced lyrics** setting to existing files, and picks up what MusicBrainz or LRCLIB added since.
 
 - Files with `DROPDL_ID` use their song. Older dropdl files are matched by their own tags with the rebuild's matching (`rebuild::find`), and only found ones are refreshed; they get `DROPDL_ID`, and M4As a `DROPDL_FORMAT` read from their bitrate (below 160 kbps is 140, else 141). MP3s were re-encoded, so they get none.
 - Songs are grouped by album, and each album is looked up once (YouTube Music and MusicBrainz).
@@ -157,7 +165,7 @@ The text box searches YouTube Music when its text isn't a link (`job::parse_url`
   - a file tagged from MusicBrainz that no longer matches is skipped too;
   - new values win, and a genre, lyrics or cover the new lookup lacks is kept from the file (kept synced lyrics lose their timestamps when Synced lyrics is off).
 - When the new tags change a file's path (year, track number, album artist), the file moves to the new path, and folders left with nothing but a `cover.jpg` are removed. A path taken by another file, in either format, keeps the file where it is (logged).
-- The job shows `✔ Refresh metadata — 120 tracks (3 skipped)`; skipped files and the reason are in the Log.
+- The job shows `✔ Refresh metadata (15 songs) — 15 tracks (3 skipped)`, or `Refresh metadata` for the whole library; skipped files and the reason are in the Log.
 
 ## Settings
 
