@@ -164,6 +164,8 @@ The text box searches YouTube Music when its text isn't a link (`job::parse_url`
 
 Every check starts from scratch: songs a refresh couldn't complete are offered again, so a refresh that skipped albums while MusicBrainz was busy, or ran before LRCLIB had the lyrics, is simply repeated. Some songs never get everything (instrumentals have no lyrics, some albums have no genre on MusicBrainz) and stay in the list.
 
+A finished refresh never just says "skipped": its row says what it did with every file, by outcome (`check::tally`): "✔ Refresh metadata — 228 refreshed, 8 kept: MusicBrainz was busy, 3 kept: not found on YouTube Music, 1 failed" (also "without a MusicBrainz match"). Clicking it, or **Details** on a failed or cancelled refresh, opens a dialog with the files of each outcome, problems first and refreshed ones closed, each a link to the file, and the refresh's own lines of the Log; **Copy** copies both. The counts are kept in the list (`history.json`); the files and the Log lines only until dropdl closes.
+
 The refresh looks up the tags, cover and lyrics of the files again (`library::run_refresh`, limited to the check's files when `only` is given), as one queue job. The audio is never changed. It completes files downloaded before a tag existed (genre, sort names, `DROPDL_*`), applies the **Synced lyrics** setting to existing files, and picks up what MusicBrainz or LRCLIB added since.
 
 - Files with `DROPDL_ID` use their song. Older dropdl files are matched by their own tags with the rebuild's matching (`rebuild::find`), and only found ones are refreshed; they get `DROPDL_ID`, and M4As a `DROPDL_FORMAT` read from their bitrate (below 160 kbps is 140, else 141). MP3s were re-encoded, so they get none.
