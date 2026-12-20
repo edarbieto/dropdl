@@ -181,6 +181,14 @@ pub fn album(yt: &mut ytm::Client, browse_id: &str, log: &impl Fn(String)) -> Re
     album_checked(yt, browse_id, log).map(|(album, _)| album)
 }
 
+/// An album with the MusicBrainz release the user pasted instead of a search.
+pub fn album_with(yt: &mut ytm::Client, browse_id: &str, release: &musicbrainz::Pasted) -> Result<Album, String> {
+    let mut album = yt.album(browse_id)?;
+    let release = musicbrainz::chosen(&album, release)?;
+    musicbrainz::apply(&mut album, &release);
+    Ok(album)
+}
+
 /// `album`, also saying whether MusicBrainz failed (an error such as a 503,
 /// not "no match"): a metadata refresh then keeps the files as they are.
 pub fn album_checked(yt: &mut ytm::Client, browse_id: &str, log: &impl Fn(String)) -> Result<(Album, bool), String> {

@@ -117,6 +117,105 @@ pub fn find(album: &Album) -> Result<Option<Release>, String> {
     Ok(None)
 }
 
+/// A release or release group the user pasted, used instead of the search.
+#[derive(Clone, Debug, PartialEq, Eq)]
+pub enum Pasted {
+    Release(String),
+    ReleaseGroup(String),
+}
+
+/// `https://musicbrainz.org/release/<id>` or `…/release-group/<id>`.
+pub fn pasted(text: &str) -> Option<Pasted> {
+    let text = text.trim();
+    let rest = text.split("://").nth(1).unwrap_or(text);
+    let (host, path) = rest.split_once('/')?;
+    if !matches!(host.strip_prefix("www.").unwrap_or(host), "musicbrainz.org" | "beta.musicbrainz.org") {
+        return None;
+    }
+    let mut parts = path.split(['/', '?', '#']);
+    let (kind, id) = (parts.next()?, parts.next()?.to_ascii_lowercase());
+    let uuid = id.len() == 36 && id.bytes().enumerate().all(|(i, b)| if [8, 13, 18, 23].contains(&i) { b == b'-' } else { b.is_ascii_hexdigit() });
+    match kind {
+        "release" if uuid => Some(Pasted::Release(id)),
+        "release-group" if uuid => Some(Pasted::ReleaseGroup(id)),
+        _ => None,
+    }
+}
+
+/// The title and artist names of a pasted release or release group.
+pub fn named(link: &Pasted) -> Result<(String, Vec<String>), String> {
+    let path = match link {
+        Pasted::Release(id) => format!("release/{id}"),
+        Pasted::ReleaseGroup(id) => format!("release-group/{id}"),
+    };
+    let v = get(&path, &[("inc", "artist-credits")])?;
+    let title = v["title"].as_str().ok_or("MusicBrainz: unexpected answer")?.to_string();
+    Ok((title, credits(&v["artist-credit"]).into_iter().map(|c| c.name).collect()))
+}
+
+/// The pasted release, or the release of a pasted group with the album's
+/// track count that matches best. Titles and lengths aren't required to
+/// match: the user chose it. Another track count is an error, because tracks
+/// are taken in order.
+pub fn chosen(album: &Album, link: &Pasted) -> Result<Release, String> {
+    let fetch = |id: &str| parse_release(&get(&format!("release/{id}"), &[("inc", "recordings+artist-credits+release-groups+genres")])?);
+    let count = |r: &Release| r.discs.iter().map(Vec::len).sum::<usize>();
+    let tracks = album.tracks.len();
+    match link {
+        Pasted::Release(id) => {
+            let release = fetch(id)?;
+            match count(&release) {
+                n if n == tracks => Ok(release),
+                n => Err(format!("MusicBrainz: the pasted release has {n} tracks, the album {tracks}")),
+            }
+        }
+        Pasted::ReleaseGroup(id) => {
+            let browse = get("release", &[("release-group", id), ("inc", "media"), ("limit", "100")])?;
+            let ids = in_group(&browse, tracks);
+            if ids.is_empty() {
+                return Err(format!("MusicBrainz: no release of the pasted group has {tracks} tracks"));
+            }
+            let mut first = None;
+            for id in ids {
+                let release = fetch(&id)?;
+                if matches(album, &release) {
+                    return Ok(release);
+                }
+                first.get_or_insert(release);
+            }
+            first.ok_or_else(|| "MusicBrainz: no release found".into())
+        }
+    }
+}
+
+/// A group's releases with `tracks` tracks, best first, like [`candidates`].
+fn in_group(browse: &Value, tracks: usize) -> Vec<String> {
+    let mut found: Vec<(u8, &str, &str)> = browse["releases"]
+        .as_array()
+        .map(Vec::as_slice)
+        .unwrap_or_default()
+        .iter()
+        .filter_map(|r| {
+            let media = r["media"].as_array()?;
+            let count: u64 = media.iter().filter_map(|m| m["track-count"].as_u64()).sum();
+            let worst = media.iter().map(|m| rank(m["format"].as_str())).max()?;
+            (count == tracks as u64).then_some(())?;
+            Some((worst, r["date"].as_str().filter(|d| !d.is_empty()).unwrap_or("9999"), r["id"].as_str()?))
+        })
+        .collect();
+    found.sort();
+    found.into_iter().take(MAX_CANDIDATES).map(|(_, _, id)| id.to_string()).collect()
+}
+
+/// Digital, then CD, then anything else (vinyl splits albums into sides).
+fn rank(format: Option<&str>) -> u8 {
+    match format {
+        Some("Digital Media") => 0,
+        Some("CD") => 1,
+        _ => 2,
+    }
+}
+
 /// Escapes text for a quoted search term.
 fn quote(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
@@ -127,11 +226,6 @@ fn quote(s: &str) -> String {
 /// the earliest date. YouTube Music may credit more artists than MusicBrainz
 /// ("Hillsong En Español, Hillsong UNITED" for Hillsong UNITED's album).
 fn candidates(search: &Value, tracks: usize, artists: &[String]) -> Vec<String> {
-    let rank = |format: Option<&str>| match format {
-        Some("Digital Media") => 0,
-        Some("CD") => 1,
-        _ => 2,
-    };
     let mut found: Vec<(u8, &str, &str)> = search["releases"]
         .as_array()
         .map(Vec::as_slice)
@@ -307,6 +401,27 @@ pub fn apply(album: &mut Album, release: &Release) {
 mod tests {
     use super::*;
     use crate::music::fixture;
+
+    #[test]
+    fn pasted_links() {
+        let id = "38876ec2-1277-47f3-8a91-481a20e65022";
+        assert_eq!(pasted(&format!("https://musicbrainz.org/release-group/{id}")), Some(Pasted::ReleaseGroup(id.into())));
+        assert_eq!(pasted(&format!(" musicbrainz.org/release/{} ", id.to_uppercase())), Some(Pasted::Release(id.into())));
+        assert_eq!(pasted(&format!("https://beta.musicbrainz.org/release/{id}/discids?x=1")), Some(Pasted::Release(id.into())));
+        assert_eq!(pasted(&format!("https://musicbrainz.org/artist/{id}")), None);
+        assert_eq!(pasted("https://musicbrainz.org/release/38876ec2"), None);
+        assert_eq!(pasted(&format!("https://example.com/release/{id}")), None);
+    }
+
+    #[test]
+    fn group_releases() {
+        // Raphael's "Digan lo que digan": three vinyl editions and a CD, all with 12 tracks.
+        let browse = fixture("mb_release_group_browse");
+        let ids = in_group(&browse, 12);
+        assert_eq!(ids.len(), MAX_CANDIDATES);
+        assert_eq!(ids[0], "92fd4a2c-2527-3d6b-b52e-c7d3904ec94f", "the CD first");
+        assert!(in_group(&browse, 11).is_empty());
+    }
 
     #[test]
     fn user_agent() {

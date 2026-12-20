@@ -50,6 +50,9 @@ pub struct Entry {
     pub refresh: bool,
     #[serde(default)]
     pub refresh_paths: Option<Arc<Vec<PathBuf>>>,
+    /// A link pasted in the library check for the refresh's files.
+    #[serde(default)]
+    pub refresh_link: Option<String>,
 }
 
 fn path(config: &Path) -> PathBuf {
@@ -69,7 +72,7 @@ pub fn save(config: &Path, entries: &[Entry]) -> Result<(), String> {
         .iter()
         .take(MAX)
         .cloned()
-        .map(|e| if e.state == State::Done { Entry { rebuild: None, refresh_paths: None, ..e } } else { e })
+        .map(|e| if e.state == State::Done { Entry { rebuild: None, refresh_paths: None, refresh_link: None, ..e } } else { e })
         .collect();
     let json = serde_json::to_vec(&entries).map_err(|e| e.to_string())?;
     let file = path(config);
@@ -99,6 +102,7 @@ mod tests {
             rebuild: None,
             refresh: false,
             refresh_paths: None,
+            refresh_link: None,
         }
     }
 

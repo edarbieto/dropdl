@@ -133,16 +133,20 @@ Agreed December 2026, one branch each, in this order.
 - [x] Choose the music library folder (default stays `Music/dropdl`; changing it doesn't move files)
 - [x] Refresh metadata checks first: read the library's tags offline, show what's missing (title, artist, album artist, album, track number, year, genre, cover, lyrics), then **Refresh incomplete** (default) or **Refresh all**. Every check starts from scratch, so songs a refresh couldn't complete are offered again
 
-## v0.7: see what's missing in the tags, and fill it in
+## v0.7: see what's missing in the tags, fill it in, and more tags
 
 Agreed December 2026, one branch each, in this order.
 
 - [x] The check lists the incomplete songs by album, a count filters the list, and after a refresh the library is checked again with the reason each song is still incomplete
-- [ ] Paste a MusicBrainz release or release group link for an album the search doesn't match (or matches to another version)
-- [ ] Edit missing tags by hand from the check panel (album artist, album, year, genre, cover; title, artist, track number, lyrics); decide then whether a later refresh keeps hand-edited values
+- [x] Paste a link for an album the search misses: a YouTube Music album or song (older files whose YouTube Music version has another length), or a MusicBrainz release or release group (another edition)
+- [ ] More tags: release type (album, single, EP, compilation, live), explicit, original and release date apart, label and catalog number; existing files get them with Refresh all. Spike first: gapless information in the M4As and a baseline JPEG cover, for iPods
+- [ ] ReplayGain: track and album gain and peak measured with ffmpeg, without changing the audio
+
+Decided December 2026: no tag editor for now. Pasted links fixed every album the search missed; the idea stays in Next.
 
 ## Next
 
+- [ ] Edit missing tags by hand from the check panel (album artist, album, year, genre, cover; title, artist, track number, lyrics), with hand-edited values kept by a later refresh
 - [ ] Show the total size and speed of the current download
 - [ ] Better names for YouTube Music items without an album (playlist videos, loose songs): uploads repeat the uploader (`Sean Williams - Sean Williams - Where You Left Me (Official Studio Music Video).m4a`); computing the name in dropdl would allow dropping the uploader and "(Official … Video)" suffixes
 
