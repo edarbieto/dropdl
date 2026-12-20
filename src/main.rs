@@ -31,6 +31,8 @@ use tools::{Tool, ToolState};
 use ytm::{Hit, Kind};
 
 const LOG_LIMIT: usize = 2000;
+/// Lines of a refresh's own log, for its details.
+const JOB_LOG_LIMIT: usize = 20_000;
 /// Side of the enlarged cover.
 const ZOOM_SIDE: f32 = 360.0;
 const PASTE_KEY: &str = if cfg!(target_os = "macos") { "⌘V" } else { "Ctrl+V" };
@@ -192,8 +194,12 @@ struct Job {
     refresh_paths: Option<Arc<Vec<PathBuf>>>,
     /// A link pasted in the library check for those files (`library::pasted`).
     refresh_link: Option<String>,
-    /// What a refresh did with each file, for the check that follows it.
+    /// What a refresh did with each file, for the check that follows it and
+    /// its details; `log` is its lines of the Log. Both until dropdl closes.
     outcomes: HashMap<PathBuf, check::Outcome>,
+    log: Vec<String>,
+    /// How many files of a finished refresh had each outcome (kept in the list).
+    tally: Vec<(check::Outcome, usize)>,
     pid: Arc<Mutex<Option<u32>>>,
     cancel: Arc<AtomicBool>,
 }
@@ -220,6 +226,8 @@ impl Job {
             refresh_paths: None,
             refresh_link: None,
             outcomes: HashMap::new(),
+            log: Vec::new(),
+            tally: Vec::new(),
             pid: Arc::default(),
             cancel: Arc::default(),
         }
@@ -246,6 +254,7 @@ impl Job {
             refresh: e.refresh,
             refresh_paths: e.refresh_paths,
             refresh_link: e.refresh_link,
+            tally: e.refresh_tally,
             ..Job::new(id, e.url, e.mode, e.audio_format)
         }
     }
@@ -273,6 +282,7 @@ impl Job {
             refresh: self.refresh,
             refresh_paths: self.refresh_paths.clone(),
             refresh_link: self.refresh_link.clone(),
+            refresh_tally: self.tally.clone(),
         }
     }
 
@@ -307,11 +317,18 @@ impl Job {
         self.count = 0;
         self.skipped = 0;
         self.queued = 0;
+        self.outcomes.clear();
+        self.log.clear();
+        self.tally.clear();
         self.cancel = Arc::default();
     }
 
     fn done_label(&self) -> String {
         let (n, k) = (self.count, self.skipped);
+        // A refresh says what it did with every file, never just "skipped".
+        if self.refresh && !self.tally.is_empty() {
+            return format!("✔ {} — {}", self.collection, check::tally_line(&self.tally));
+        }
         if self.queued > 0 {
             return format!("✔ {} — {} releases queued", self.title, self.queued);
         }
@@ -377,6 +394,8 @@ struct App {
     last_check: u64,
     /// A refresh ended: check the library again once no refresh is left, with what the refreshes did.
     recheck: Option<HashMap<PathBuf, check::Outcome>>,
+    /// The refresh job whose details are open.
+    details: Option<usize>,
 }
 
 impl App {
@@ -419,6 +438,7 @@ impl App {
             check: None,
             last_check: 0,
             recheck: None,
+            details: None,
         };
         let saved = history::load(&app.dirs.config);
         app.next_id = saved.len();
@@ -765,7 +785,12 @@ impl App {
                         Event::Outcome(path, outcome) => {
                             j.outcomes.insert(path, outcome);
                         }
-                        Event::Log(line) => self.log(line),
+                        Event::Log(line) => {
+                            if j.refresh && j.log.len() < JOB_LOG_LIMIT {
+                                j.log.push(tilde_in(&line, dirs::home_dir().as_deref()));
+                            }
+                            self.log(line);
+                        }
                         Event::Format(_) | Event::Enqueue(_) => {}
                     }
                 }
@@ -777,8 +802,11 @@ impl App {
                         Err(e) => Status::Failed(e),
                     };
                     // A finished refresh checks the library again, to show what is still missing and why.
-                    if j.refresh && !matches!(j.status, Status::Cancelled) {
-                        self.recheck.get_or_insert_default().extend(std::mem::take(&mut j.outcomes));
+                    if j.refresh {
+                        j.tally = check::tally(j.outcomes.values());
+                        if !matches!(j.status, Status::Cancelled) {
+                            self.recheck.get_or_insert_default().extend(j.outcomes.clone());
+                        }
                     }
                     self.history_dirty = true;
                 }
@@ -1728,7 +1756,7 @@ impl App {
     }
 
     fn job_list(&mut self, ui: &mut egui::Ui) {
-        let (mut remove, mut connect, mut retried) = (None, false, false);
+        let (mut remove, mut connect, mut retried, mut details) = (None, false, false, None);
         let (out_dir, library) = (self.settings.out_dir.clone(), self.settings.library());
         let offer_connect = self.settings.browser.is_none() && !self.show_browser;
         for j in &mut self.jobs {
@@ -1760,6 +1788,12 @@ impl App {
                         j.retry();
                         retried = true;
                     }
+                    if j.refresh
+                        && matches!(j.status, Status::Done | Status::Failed(_) | Status::Cancelled)
+                        && ui.small_button("Details").on_hover_text("What this refresh did with each song, and its Log").clicked()
+                    {
+                        details = Some(j.id);
+                    }
                     ui.with_layout(egui::Layout::left_to_right(egui::Align::Center), |ui| {
                         ui.label(egui::RichText::new(kind).small().weak());
                         match &j.status {
@@ -1776,6 +1810,11 @@ impl App {
                             Status::Processing(step) => {
                                 ui.spinner();
                                 ui.label(format!("{step}{item}  {name}"));
+                            }
+                            Status::Done if j.refresh => {
+                                if ui.link(j.done_label()).on_hover_text("What this refresh did with each song, and its Log").clicked() {
+                                    details = Some(j.id);
+                                }
                             }
                             Status::Done => {
                                 if ui.link(j.done_label()).on_hover_text("Show in folder").clicked() {
@@ -1813,6 +1852,87 @@ impl App {
         }
         self.history_dirty |= remove.is_some() || retried;
         self.show_browser |= connect;
+        self.details = details.or(self.details);
+    }
+
+    /// What a refresh did: its files by outcome, problems first, and its Log lines.
+    fn details_dialog(&mut self, ctx: &egui::Context) {
+        let Some(j) = self.details.and_then(|id| self.jobs.iter().find(|j| j.id == id)) else {
+            self.details = None;
+            return;
+        };
+        let library = self.settings.library();
+        let relative = |p: &Path| p.strip_prefix(&library).unwrap_or(p).display().to_string();
+        let tally = if j.outcomes.is_empty() { j.tally.clone() } else { check::tally(j.outcomes.values()) };
+        // Problems first; refreshed songs last and closed.
+        let groups: Vec<(check::Outcome, Vec<&PathBuf>)> = check::Outcome::ALL
+            .into_iter()
+            .rev()
+            .map(|o| {
+                let mut files: Vec<&PathBuf> = j.outcomes.iter().filter(|(_, x)| **x == o).map(|(p, _)| p).collect();
+                files.sort();
+                (o, files)
+            })
+            .filter(|(_, files)| !files.is_empty())
+            .collect();
+        let mut close = false;
+        let modal = egui::Modal::new(egui::Id::new("refresh details")).show(ctx, |ui| {
+            let screen = ui.ctx().content_rect().size();
+            ui.set_width((screen.x - 80.0).clamp(300.0, 760.0));
+            let list_height = ((screen.y - 260.0) / 2.0).max(80.0);
+            ui.strong(&j.collection);
+            ui.label(match tally.is_empty() {
+                true => "No song was looked up.".to_string(),
+                false => check::tally_line(&tally),
+            });
+            if let Status::Failed(e) = &j.status {
+                ui.colored_label(ui.visuals().error_fg_color, e);
+            }
+            if j.outcomes.is_empty() && j.log.is_empty() {
+                ui.label(egui::RichText::new("The songs and the Log of a refresh are kept until dropdl closes.").weak());
+            }
+            for (outcome, files) in &groups {
+                egui::CollapsingHeader::new(format!("{} {}", files.len(), outcome.done()))
+                    .default_open(*outcome != check::Outcome::Refreshed)
+                    .show(ui, |ui| {
+                        let row = ui.text_style_height(&egui::TextStyle::Small) + ui.spacing().item_spacing.y;
+                        egui::ScrollArea::vertical().id_salt(outcome).max_height(list_height).auto_shrink([false, true]).show_rows(ui, row, files.len(), |ui, rows| {
+                            for file in &files[rows] {
+                                if ui.link(egui::RichText::new(relative(file)).small()).on_hover_text("Show in folder").clicked() {
+                                    reveal(file);
+                                }
+                            }
+                        });
+                    });
+            }
+            if !j.log.is_empty() {
+                egui::CollapsingHeader::new(format!("Log ({} lines)", j.log.len())).show(ui, |ui| {
+                    let row = ui.text_style_height(&egui::TextStyle::Small) + ui.spacing().item_spacing.y;
+                    egui::ScrollArea::both().id_salt("refresh log").max_height(list_height).auto_shrink([false, true]).show_rows(ui, row, j.log.len(), |ui, rows| {
+                        for line in &j.log[rows] {
+                            ui.label(egui::RichText::new(line).monospace().small());
+                        }
+                    });
+                });
+            }
+            ui.add_space(4.0);
+            ui.horizontal(|ui| {
+                if !groups.is_empty() && ui.button("Copy").on_hover_text("Copies the songs by outcome and the Log").clicked() {
+                    let mut text = vec![j.collection.clone(), check::tally_line(&tally)];
+                    for (outcome, files) in &groups {
+                        text.push(format!("\n{} {}:", files.len(), outcome.done()));
+                        text.extend(files.iter().map(|f| relative(f)));
+                    }
+                    text.push("\nLog:".into());
+                    text.extend(j.log.iter().cloned());
+                    ui.ctx().copy_text(text.join("\n"));
+                }
+                close = ui.button("Close").clicked();
+            });
+        });
+        if close || modal.should_close() {
+            self.details = None;
+        }
     }
 }
 
@@ -1938,6 +2058,7 @@ impl eframe::App for App {
             }
         });
         self.zoom_dialog(&ctx);
+        self.details_dialog(&ctx);
         self.save_rebuild();
     }
 
@@ -2205,6 +2326,7 @@ mod tests {
             check: None,
             last_check: 0,
             recheck: None,
+            details: None,
         };
         (app, tx)
     }
@@ -2428,10 +2550,18 @@ mod tests {
         // The refresh's outcomes go to the check that follows it.
         let id = j.id;
         tx.send(Msg::Job(id, Event::Outcome("a.m4a".into(), check::Outcome::NoMatch))).unwrap();
+        tx.send(Msg::Job(id, Event::Log("no MusicBrainz match now, kept as it is: a.m4a".into()))).unwrap();
         tx.send(Msg::JobEnd(id, Ok(()))).unwrap();
         app.handle_messages();
         let outcomes = app.recheck.take().unwrap();
         assert!(!app.refreshing());
+        // The row says what the refresh did; the counts stay in the list.
+        assert_eq!(app.jobs[0].done_label(), "✔ Refresh metadata (2 songs) — 1 without a MusicBrainz match");
+        assert_eq!(Job::restore(0, app.jobs[0].entry()).done_label(), app.jobs[0].done_label());
+        assert_eq!(app.jobs[0].log, ["no MusicBrainz match now, kept as it is: a.m4a"]);
+        let mut again = Job::restore(1, app.jobs[0].entry());
+        again.retry();
+        assert!(again.tally.is_empty());
         app.check = Some(LibraryCheck::Reading { id: 2, cancel: Arc::default(), done: 0, total: 0, outcomes });
         let song = check::Song { path: "a.m4a".into(), missing: vec![tags::Field::Genre], outcome: None };
         tx.send(Msg::Check(2, check::Event::Done(check::Report { total: 40, songs: vec![song] }))).unwrap();

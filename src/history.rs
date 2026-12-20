@@ -7,6 +7,7 @@ use std::sync::Arc;
 
 use serde::{Deserialize, Serialize};
 
+use crate::check::Outcome;
 use crate::job::{AudioFormat, Mode};
 use crate::library::RebuildItem;
 
@@ -53,6 +54,9 @@ pub struct Entry {
     /// A link pasted in the library check for the refresh's files.
     #[serde(default)]
     pub refresh_link: Option<String>,
+    /// How many files of a finished refresh had each outcome.
+    #[serde(default)]
+    pub refresh_tally: Vec<(Outcome, usize)>,
 }
 
 fn path(config: &Path) -> PathBuf {
@@ -103,6 +107,7 @@ mod tests {
             refresh: false,
             refresh_paths: None,
             refresh_link: None,
+            refresh_tally: Vec::new(),
         }
     }
 
