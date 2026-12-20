@@ -128,8 +128,10 @@ enum Msg {
 
 /// The library check before a metadata refresh.
 enum LibraryCheck {
-    Reading { id: u64, cancel: Arc<AtomicBool>, done: usize, total: usize },
-    Ready(check::Report),
+    /// `outcomes` come from the refresh that started this check.
+    Reading { id: u64, cancel: Arc<AtomicBool>, done: usize, total: usize, outcomes: HashMap<PathBuf, check::Outcome> },
+    /// `filter` shows only the songs that lack one field.
+    Ready { report: check::Report, filter: Option<tags::Field> },
 }
 
 /// dropdl's own update, once a newer release exists.
@@ -187,6 +189,8 @@ struct Job {
     refresh: bool,
     /// The files a refresh is limited to; `None` refreshes every file.
     refresh_paths: Option<Arc<Vec<PathBuf>>>,
+    /// What a refresh did with each file, for the check that follows it.
+    outcomes: HashMap<PathBuf, check::Outcome>,
     pid: Arc<Mutex<Option<u32>>>,
     cancel: Arc<AtomicBool>,
 }
@@ -211,6 +215,7 @@ impl Job {
             rebuild: None,
             refresh: false,
             refresh_paths: None,
+            outcomes: HashMap::new(),
             pid: Arc::default(),
             cancel: Arc::default(),
         }
@@ -364,6 +369,8 @@ struct App {
     history_dirty: bool,
     check: Option<LibraryCheck>,
     last_check: u64,
+    /// A refresh ended: check the library again once no refresh is left, with what the refreshes did.
+    recheck: Option<HashMap<PathBuf, check::Outcome>>,
 }
 
 impl App {
@@ -405,6 +412,7 @@ impl App {
             history_dirty: false,
             check: None,
             last_check: 0,
+            recheck: None,
         };
         let saved = history::load(&app.dirs.config);
         app.next_id = saved.len();
@@ -748,6 +756,9 @@ impl App {
                             j.skipped += 1;
                         }
                         Event::Collection(name) => j.collection = name,
+                        Event::Outcome(path, outcome) => {
+                            j.outcomes.insert(path, outcome);
+                        }
                         Event::Log(line) => self.log(line),
                         Event::Format(_) | Event::Enqueue(_) => {}
                     }
@@ -759,6 +770,10 @@ impl App {
                         Ok(()) => Status::Done,
                         Err(e) => Status::Failed(e),
                     };
+                    // A finished refresh checks the library again, to show what is still missing and why.
+                    if j.refresh && !matches!(j.status, Status::Cancelled) {
+                        self.recheck.get_or_insert_default().extend(std::mem::take(&mut j.outcomes));
+                    }
                     self.history_dirty = true;
                 }
                 Msg::Cookies(browser, result) => {
@@ -814,13 +829,17 @@ impl App {
                     }
                 }
                 Msg::Check(id, event) => {
-                    let Some(LibraryCheck::Reading { id: live, done, total, .. }) = self.check.as_mut() else { continue };
+                    let Some(LibraryCheck::Reading { id: live, done, total, outcomes, .. }) = self.check.as_mut() else { continue };
                     if *live != id {
                         continue;
                     }
                     match event {
                         check::Event::Progress(d, t) => (*done, *total) = (d, t),
-                        check::Event::Done(report) => self.check = Some(LibraryCheck::Ready(report)),
+                        check::Event::Done(mut report) => {
+                            report.explain(outcomes);
+                            self.log(format!("Library check: {}", report.summary()));
+                            self.check = Some(LibraryCheck::Ready { report, filter: None });
+                        }
                     }
                 }
                 Msg::Preview(id, event) => {
@@ -1102,13 +1121,12 @@ impl App {
                 self.settings.library_dir = None;
                 self.close_check();
             }
-            let refreshing = self.jobs.iter().any(|j| j.refresh && matches!(j.status, Status::Queued | Status::Running | Status::Processing(_)));
             let refresh = ui
-                .add_enabled(!refreshing && self.check.is_none(), egui::Button::new("Refresh metadata").small())
+                .add_enabled(!self.refreshing() && self.check.is_none(), egui::Button::new("Refresh metadata").small())
                 .on_hover_text("Checks which songs lack tags, cover or lyrics, then looks them up again. The audio isn't changed")
                 .clicked();
             if refresh {
-                self.start_check(ui.ctx());
+                self.start_check(ui.ctx(), HashMap::new());
             }
             if ui
                 .small_button("Rebuild from folder…")
@@ -1126,8 +1144,13 @@ impl App {
         }
     }
 
+    fn refreshing(&self) -> bool {
+        self.jobs.iter().any(|j| j.refresh && matches!(j.status, Status::Queued | Status::Running | Status::Processing(_)))
+    }
+
     /// Reads the library's tags on a thread; the panel shows the result.
-    fn start_check(&mut self, ctx: &egui::Context) {
+    /// `outcomes` say why songs a refresh just looked up are still incomplete.
+    fn start_check(&mut self, ctx: &egui::Context, outcomes: HashMap<PathBuf, check::Outcome>) {
         self.close_check();
         self.last_check += 1;
         let (id, cancel) = (self.last_check, Arc::new(AtomicBool::new(false)));
@@ -1136,7 +1159,7 @@ impl App {
             let _ = tx.send(Msg::Check(id, event));
             repaint.request_repaint();
         });
-        self.check = Some(LibraryCheck::Reading { id, cancel, done: 0, total: 0 });
+        self.check = Some(LibraryCheck::Reading { id, cancel, done: 0, total: 0, outcomes });
     }
 
     fn close_check(&mut self) {
@@ -1165,7 +1188,7 @@ impl App {
         let (mut close, mut refresh) = (false, None);
         egui::Frame::group(ui.style()).show(ui, |ui| {
             ui.set_width(ui.available_width());
-            match &self.check {
+            match &mut self.check {
                 Some(LibraryCheck::Reading { done, total, .. }) => {
                     ui.horizontal(|ui| {
                         ui.spinner();
@@ -1174,29 +1197,50 @@ impl App {
                         close = ui.small_button("Cancel").clicked();
                     });
                 }
-                Some(LibraryCheck::Ready(report)) => {
-                    ui.label(report.summary());
-                    if !report.songs.is_empty() {
-                        egui::CollapsingHeader::new(format!("Show the {} files", report.songs.len())).show(ui, |ui| {
-                            egui::ScrollArea::vertical().max_height(160.0).auto_shrink([false, true]).show(ui, |ui| {
-                                for song in &report.songs {
-                                    let name = song.path.strip_prefix(&library).unwrap_or(&song.path);
-                                    let missing: Vec<&str> = song.missing.iter().map(|f| f.label()).collect();
-                                    let line = format!("{} — no {}", name.display(), missing.join(", "));
-                                    if ui.link(egui::RichText::new(line).small()).on_hover_text("Show in folder").clicked() {
-                                        reveal(&song.path);
-                                    }
+                Some(LibraryCheck::Ready { report, filter }) => {
+                    // The counts filter the list: click one to see only those songs, again to see all.
+                    ui.horizontal_wrapped(|ui| {
+                        ui.label(report.heading());
+                        for (n, field) in report.counts() {
+                            let on = *filter == Some(field);
+                            if ui.selectable_label(on, check::without(n, field)).on_hover_text("Show only these songs").clicked() {
+                                *filter = if on { None } else { Some(field) };
+                            }
+                        }
+                    });
+                    let groups = report.groups(*filter);
+                    if !groups.is_empty() {
+                        egui::ScrollArea::vertical().max_height(200.0).auto_shrink([false, true]).show(ui, |ui| {
+                            for group in &groups {
+                                let dir = group.dir.strip_prefix(&library).unwrap_or(group.dir);
+                                let songs = if group.songs.len() == 1 { "1 song".to_string() } else { format!("{} songs", group.songs.len()) };
+                                let mut head = format!("{} · {songs} · {}", dir.display(), group.lacks());
+                                let shared = group.why();
+                                if let Some(why) = shared {
+                                    head = format!("{head} — {why}");
                                 }
-                            });
+                                egui::CollapsingHeader::new(egui::RichText::new(head).small()).id_salt((group.dir, *filter)).show(ui, |ui| {
+                                    for song in &group.songs {
+                                        let name = song.path.file_name().unwrap_or_default().to_string_lossy();
+                                        let mut line = format!("{name} — {}", song.lacks());
+                                        if let (None, Some(why)) = (shared, song.why()) {
+                                            line = format!("{line} — {why}");
+                                        }
+                                        if ui.link(egui::RichText::new(line).small()).on_hover_text("Show in folder").clicked() {
+                                            reveal(&song.path);
+                                        }
+                                    }
+                                });
+                            }
                         });
                     }
                     ui.horizontal(|ui| {
-                        let incomplete = report.incomplete();
-                        if ui
-                            .add_enabled(!incomplete.is_empty(), egui::Button::new(format!("Refresh incomplete ({})", incomplete.len())))
-                            .on_hover_text("Looks up the songs that lack something")
-                            .clicked()
-                        {
+                        let incomplete = report.incomplete(*filter);
+                        let (label, hover) = match filter {
+                            Some(f) => (format!("Refresh these ({})", incomplete.len()), format!("Looks up the songs without {}", f.label())),
+                            None => (format!("Refresh incomplete ({})", incomplete.len()), "Looks up the songs that lack something".to_string()),
+                        };
+                        if ui.add_enabled(!incomplete.is_empty(), egui::Button::new(label)).on_hover_text(hover).clicked() {
                             refresh = Some(Some(incomplete));
                         }
                         if ui
@@ -1741,6 +1785,10 @@ impl eframe::App for App {
     fn ui(&mut self, ui: &mut egui::Ui, _frame: &mut eframe::Frame) {
         self.handle_messages();
         let ctx = ui.ctx().clone();
+        if self.recheck.is_some() && !self.refreshing() {
+            let outcomes = self.recheck.take().unwrap_or_default();
+            self.start_check(&ctx, outcomes);
+        }
         if let Some(url) = self.release_page.take() {
             ctx.open_url(egui::OpenUrl::new_tab(url));
         }
@@ -2112,6 +2160,7 @@ mod tests {
             history_dirty: false,
             check: None,
             last_check: 0,
+            recheck: None,
         };
         (app, tx)
     }
@@ -2308,7 +2357,7 @@ mod tests {
     #[test]
     fn check_then_refresh_incomplete() {
         let (mut app, tx) = test_app();
-        app.check = Some(LibraryCheck::Reading { id: 1, cancel: Arc::default(), done: 0, total: 0 });
+        app.check = Some(LibraryCheck::Reading { id: 1, cancel: Arc::default(), done: 0, total: 0, outcomes: HashMap::new() });
         tx.send(Msg::Check(1, check::Event::Progress(20, 40))).unwrap();
         app.handle_messages();
         assert!(matches!(app.check, Some(LibraryCheck::Reading { done: 20, total: 40, .. })));
@@ -2318,7 +2367,7 @@ mod tests {
         assert!(matches!(app.check, Some(LibraryCheck::Reading { .. })));
         tx.send(Msg::Check(1, check::Event::Done(check::Report { total: 40, songs: vec![] }))).unwrap();
         app.handle_messages();
-        assert!(matches!(app.check, Some(LibraryCheck::Ready(_))));
+        assert!(matches!(app.check, Some(LibraryCheck::Ready { filter: None, .. })));
 
         app.queue_refresh(Some(vec!["a.m4a".into(), "b.m4a".into()]));
         let j = &app.jobs[0];
@@ -2326,6 +2375,20 @@ mod tests {
         assert_eq!(j.name(), "Refresh metadata (2 songs)");
         // Retry after a restart refreshes the same files.
         assert_eq!(Job::restore(0, j.entry()).refresh_paths.unwrap().len(), 2);
+
+        // The refresh's outcomes go to the check that follows it.
+        let id = j.id;
+        tx.send(Msg::Job(id, Event::Outcome("a.m4a".into(), check::Outcome::NoMatch))).unwrap();
+        tx.send(Msg::JobEnd(id, Ok(()))).unwrap();
+        app.handle_messages();
+        let outcomes = app.recheck.take().unwrap();
+        assert!(!app.refreshing());
+        app.check = Some(LibraryCheck::Reading { id: 2, cancel: Arc::default(), done: 0, total: 0, outcomes });
+        let song = check::Song { path: "a.m4a".into(), missing: vec![tags::Field::Genre], outcome: None };
+        tx.send(Msg::Check(2, check::Event::Done(check::Report { total: 40, songs: vec![song] }))).unwrap();
+        app.handle_messages();
+        let Some(LibraryCheck::Ready { report, .. }) = &app.check else { panic!("no report") };
+        assert_eq!(report.songs[0].why(), Some("no MusicBrainz match"));
     }
 
     #[test]

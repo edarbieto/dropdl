@@ -158,6 +158,8 @@ pub enum Event {
     Log(String),
     /// Links to queue as new jobs with the same settings (an artist's releases).
     Enqueue(Vec<String>),
+    /// What a metadata refresh did with a file, for the next library check.
+    Outcome(PathBuf, crate::check::Outcome),
 }
 
 /// Returns a normalized URL if `text` looks like a single link.
