@@ -20,7 +20,7 @@ dropdl is a minimal egui desktop app (Windows, macOS and Linux) that downloads m
 - **Plan, then execute.** For anything beyond a small fix, first write a short plan (files to change, tests, docs, open decisions) and wait for the user's go-ahead. Then implement it, run the tests, and update the docs in the same change.
 - **Spike before designing on assumptions.** When behavior of an external service or tool is unknown, check it with a quick experiment and record the result (e.g. `docs/music-library.md`, Spike results).
 - **Ask only when something is unclear** or is a genuine decision (trade-offs, scope, naming the user cares about). Otherwise pick the sensible default, say so, and proceed. Offer a recommended option when asking.
-- **Current work:** v0.5.1 (Chrome cookies on macOS) is published. v0.5.2 (the Linux checks, including Chrome there) waits for a Linux machine. Current: v0.6 (ROADMAP): clearer errors and Retry, download history, a music library folder setting, and Check library, one branch each. Every change goes through a branch and a pull request; releases are built by `.github/workflows/release.yml` from a tag (`docs/release.md`). The music library design and spike results stay in `docs/music-library.md`.
+- **Current work:** v0.5.1 (Chrome cookies on macOS) is published. v0.5.2 (the Linux checks, including Chrome there) waits for a Linux machine. v0.6 (ROADMAP: clearer errors and Retry, download history, a music library folder setting, the library check) is done and waits for its release. Current: v0.7 (ROADMAP): the check shows what is missing and why, then pasting a MusicBrainz link, then editing tags by hand, one branch each. Every change goes through a branch and a pull request; releases are built by `.github/workflows/release.yml` from a tag (`docs/release.md`). The music library design and spike results stay in `docs/music-library.md`.
 
 ## Layout
 
@@ -35,7 +35,7 @@ src/ytm.rs     YouTube Music innertube client and page parsers, including search
 src/rebuild.rs library rebuild: folder scan, matching each file on YouTube Music, review state
 src/search.rs  music search: results per tab, opened pages, covers, the result row
 src/preview.rs song previews: Apple's clip or 30 s through yt-dlp, played with the system's player
-src/check.rs   library check before a metadata refresh: missing tags per file (offline), from scratch on every check
+src/check.rs   library check before a metadata refresh: missing tags per file (offline), grouped by album, why a refresh left them; from scratch on every check
 src/history.rs the download list between runs: config/history.json, newest 500, queued and running jobs restored as queued
 src/update.rs  updates dropdl itself from its GitHub releases: checksum, swap next to the running app, restart
 src/musicbrainz.rs  MusicBrainz search, release matching, apply to Album
