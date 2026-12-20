@@ -139,7 +139,7 @@ Agreed December 2026, one branch each, in this order.
 
 - [x] The check lists the incomplete songs by album, a count filters the list, and after a refresh the library is checked again with the reason each song is still incomplete
 - [x] Paste a link for an album the search misses: a YouTube Music album or song (older files whose YouTube Music version has another length), or a MusicBrainz release or release group (another edition)
-- [ ] More tags: release type (album, single, EP, compilation, live), explicit, original and release date apart, label and catalog number; existing files get them with Refresh all. Spike first: gapless information in the M4As and a baseline JPEG cover, for iPods
+- [x] More tags: up to three genres (the main one first), release type (album, single, EP, compilation, live), explicit, original and release date apart, label and catalog number; existing files get them with Refresh all. Spike: the M4As have gapless information in an edit list (no `iTunSMPB`, unchecked on an iPod) and the covers are baseline JPEGs
 - [ ] ReplayGain: track and album gain and peak measured with ffmpeg, without changing the audio
 
 Decided December 2026: no tag editor for now. Pasted links fixed every album the search missed; the idea stays in Next.

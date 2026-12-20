@@ -45,10 +45,14 @@ The same fields for every format, written by dropdl after yt-dlp downloads the a
 | Album | album title |
 | Track / total | from the album's track list, not from the playlist index |
 | Disc / total | from MusicBrainz. Without a match, 1/1: YouTube Music numbers multi-disc albums as one continuous list (e.g. 1–78) |
-| Genre | **one** genre, because iPods and iTunes take only one: the release group's most voted MusicBrainz genre, ties broken by the album artist's votes, else the artist's most voted; words capitalized ("French House", "R&B"). None without a MusicBrainz match: YouTube Music has no useful genres |
+| Genre | up to **three** genres, **the main one first**, because iPods and iTunes show only the first: the release group's most voted MusicBrainz genre (ties broken by the album artist's votes, then the response order), else the artist's; then at most two more with at least half its votes, since genres with a vote or two can be anything ("Electronic", "Disco", "Funk" for 17, 13 and 9 votes). One value each: several `©gen` in MP4, null-separated in ID3v2.4 `TCON`; servers list the album under each. Words capitalized ("French House", "R&B"). None without a MusicBrainz match: YouTube Music has no useful genres |
 | Date | the album's original release date from MusicBrainz (its release group, not the reissue that matched), else the year from YouTube Music |
 | MusicBrainz IDs | release, release group, recording and artist IDs when matched. Players and servers use them to group reliably |
 | Compilation | set for "Various Artists" albums |
+| Release type | the release group's types from MusicBrainz in lower case, one value each ("album", "compilation", "live"; ID3 `TXXX:MusicBrainz Album Type`, MP4 `----:…:MusicBrainz Album Type`), as Picard writes them. Servers use it to show an artist's albums, singles and EPs apart. Without a match, YouTube Music's "album", "single" or "ep", plus "compilation" for "Various Artists" |
+| Original date, release date | with a MusicBrainz match: the original date again (ID3 `TDOR`, MP4 `----:…:ORIGINALDATE`) and the matched edition's own date (`TDRL`, `----:…:RELEASEDATE`), so players that know both can show a reissue's year next to the original's. Date stays the original, for players that read one date |
+| Label, catalog number | the matched release's first label and catalog number from MusicBrainz (ID3 `TPUB` and `TXXX:CATALOGNUMBER`, MP4 `----:…:LABEL` and `----:…:CATALOGNUMBER`) |
+| Explicit | per track, from YouTube Music's "Explicit" badge: MP4 `rtng` = 1, ID3 `TXXX:ITUNESADVISORY` = 1. Nothing otherwise (YouTube Music doesn't mark clean versions) |
 | Cover | embedded, square JPEG ~1200 px |
 | Lyrics | embedded (see below) |
 | `DROPDL_ID`, `DROPDL_FORMAT` | dropdl's own tags (ID3 `TXXX`, MP4 `----:com.apple.iTunes:…`): the YouTube Music id of the song, and yt-dlp's format id of the source audio (`140`: AAC 128 kbps; `141`: AAC 256 kbps, YouTube Premium only), also for MP3s converted from it. They mark files dropdl downloaded and allow upgrading them later. Playlist items without an album (tagged by yt-dlp, see Collections) don't have them. Kept in the file rather than in a database, which would go stale when files are moved or synced elsewhere |
@@ -298,3 +302,9 @@ Larger options: Quicksand (5 albums, 10 singles/EPs), Will Haven (8 albums, 7 si
 - Direct requests to the audio URL from `yt-dlp -g` answered 403, also with the headers yt-dlp reports; the cause is unknown. `--download-sections` failed (ffmpeg exit 251). Piping `yt-dlp -o -` into ffmpeg works: about 7.5–8.5 s and 490 KB for 30 seconds, while the whole song took 7.5 s and 4.4 MB.
 - The iTunes search has no key: about 0.5 s to find a song and 0.7 s for its clip (30 s, 1 MB, AAC). With title, artist and length compared, 13 of 16 songs in several languages matched. The misses were a title in Japanese, listed in English at Apple, and two songs whose listed versions differ by more than 3 s. Without the artist check it picked a cover.
 - `rodio` added about 1 MB (15 %), 34 crates and ALSA on Linux for the same result, so previews use the system's player.
+
+**More tags** (December 2026, Windows, throwaway code):
+- YouTube Music album pages mark explicit songs one by one ("Explicit" badge on the track item; 4 of the 14 tracks of Kendrick Lamar's *DAMN.*), and the album header too. The pruned fixtures don't keep the badge.
+- MusicBrainz's release lookup has the group's `primary-type` and `secondary-types` with `release-groups`, and the label and catalog number with `labels` (`label-info`, `"[none]"` for none).
+- Gapless: the M4As dropdl downloads have an edit list (`elst`) that skips 1,600 priming samples and sets the exact length, and no `iTunSMPB` tag. Current Apple software reads the edit list; whether an iPod synced through iTunes or Finder plays them gapless is not checked (no iPod at hand).
+- Covers (embedded and `cover.jpg`) are baseline JPEGs of 1200×1200 px, which iPods show (they don't show progressive JPEGs).
