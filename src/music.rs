@@ -37,8 +37,17 @@ pub struct Album {
     pub mb: Option<MbIds>,
     /// Sort name of the album artist (MusicBrainz).
     pub artist_sort: Option<String>,
-    /// One genre: iPods and iTunes take only one.
+    /// The main genre, written first: iPods and iTunes show only one.
     pub genre: Option<String>,
+    /// Up to two more genres, for servers that list an album under each.
+    pub more_genres: Vec<String>,
+    /// MusicBrainz's primary and secondary types in lower case ("album",
+    /// "compilation", "live"), else YouTube Music's album, single or EP.
+    pub release_types: Vec<String>,
+    /// The matched edition's own date, when `date` is the original's (MusicBrainz).
+    pub release_date: Option<String>,
+    pub label: Option<String>,
+    pub catalog: Option<String>,
 }
 
 #[derive(Clone, Debug)]
@@ -59,6 +68,8 @@ pub struct Track {
     pub credit: Option<String>,
     /// The same credit with sort names ("Daft Punk feat. Williams, Pharrell").
     pub credit_sort: Option<String>,
+    /// YouTube Music's explicit badge.
+    pub explicit: bool,
 }
 
 impl Track {
