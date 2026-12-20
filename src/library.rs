@@ -7,6 +7,7 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
 
+use crate::check::Outcome;
 use crate::job::{self, AudioFormat, Event, Mode, Request, Tools};
 use crate::music::{self, Album, Link, Track};
 use crate::{lyrics, rebuild, tags, ytm};
@@ -456,14 +457,19 @@ pub fn run_refresh(req: &Request, only: Option<&[PathBuf]>, cancel: &AtomicBool,
         match rebuild::find(&mut yt, &source) {
             Ok((rebuild::Match::Found(hit), _)) => match rebuild::video_id(&hit) {
                 Some(id) => found.push((path, id, hit.album.clone(), inferred_format(&source))),
-                None => failed += 1,
+                None => {
+                    on_event(Event::Outcome(path.clone(), Outcome::Failed));
+                    failed += 1;
+                }
             },
             Ok(_) => {
                 on_event(Event::Log(format!("not found on YouTube Music, kept as it is: {}", path.display())));
+                on_event(Event::Outcome(path.clone(), Outcome::NotOnYouTubeMusic));
                 on_event(Event::Skipped(path.clone()));
             }
             Err(e) => {
                 on_event(Event::Log(format!("{}: {e}", path.display())));
+                on_event(Event::Outcome(path.clone(), Outcome::Failed));
                 failed += 1;
             }
         }
@@ -487,12 +493,16 @@ pub fn run_refresh(req: &Request, only: Option<&[PathBuf]>, cancel: &AtomicBool,
             Ok((album, false)) => album,
             Ok((album, true)) => {
                 on_event(Event::Log(format!("MusicBrainz failed, kept as they are for now: {}", album.title)));
-                indexes.iter().for_each(|&i| on_event(Event::Skipped(found[i].0.clone())));
+                for &i in indexes {
+                    on_event(Event::Outcome(found[i].0.clone(), Outcome::Busy));
+                    on_event(Event::Skipped(found[i].0.clone()));
+                }
                 done += indexes.len();
                 continue;
             }
             Err(e) => {
                 on_event(Event::Log(e));
+                indexes.iter().for_each(|&i| on_event(Event::Outcome(found[i].0.clone(), Outcome::Failed)));
                 failed += indexes.len() as u32;
                 continue;
             }
@@ -507,6 +517,7 @@ pub fn run_refresh(req: &Request, only: Option<&[PathBuf]>, cancel: &AtomicBool,
             let (path, video_id, _, format) = &found[i];
             let Some(track) = album.tracks.iter().find(|t| t.video_id.as_deref() == Some(video_id.as_str())) else {
                 on_event(Event::Log(format!("not in its album's track list: {}", path.display())));
+                on_event(Event::Outcome((*path).clone(), Outcome::Failed));
                 failed += 1;
                 continue;
             };
@@ -514,6 +525,7 @@ pub fn run_refresh(req: &Request, only: Option<&[PathBuf]>, cancel: &AtomicBool,
             let old = tags::read_old(path);
             if album.mb.is_none() && old.musicbrainz {
                 on_event(Event::Log(format!("no MusicBrainz match now, kept as it is: {}", path.display())));
+                on_event(Event::Outcome((*path).clone(), Outcome::NoMatch));
                 on_event(Event::Skipped((*path).clone()));
                 continue;
             }
@@ -522,10 +534,13 @@ pub fn run_refresh(req: &Request, only: Option<&[PathBuf]>, cancel: &AtomicBool,
             match result {
                 Ok(now) => {
                     in_dir |= now.starts_with(&dir);
+                    let outcome = if album.mb.is_some() { Outcome::Refreshed } else { Outcome::NoMatch };
+                    on_event(Event::Outcome(now.clone(), outcome));
                     on_event(Event::Done(now));
                 }
                 Err(e) => {
                     on_event(Event::Log(e));
+                    on_event(Event::Outcome((*path).clone(), Outcome::Failed));
                     failed += 1;
                 }
             }

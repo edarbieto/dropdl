@@ -133,6 +133,14 @@ Agreed December 2026, one branch each, in this order.
 - [x] Choose the music library folder (default stays `Music/dropdl`; changing it doesn't move files)
 - [x] Refresh metadata checks first: read the library's tags offline, show what's missing (title, artist, album artist, album, track number, year, genre, cover, lyrics), then **Refresh incomplete** (default) or **Refresh all**. Every check starts from scratch, so songs a refresh couldn't complete are offered again
 
+## v0.7: see what's missing in the tags, and fill it in
+
+Agreed December 2026, one branch each, in this order.
+
+- [x] The check lists the incomplete songs by album, a count filters the list, and after a refresh the library is checked again with the reason each song is still incomplete
+- [ ] Paste a MusicBrainz release or release group link for an album the search doesn't match (or matches to another version)
+- [ ] Edit missing tags by hand from the check panel (album artist, album, year, genre, cover; title, artist, track number, lyrics); decide then whether a later refresh keeps hand-edited values
+
 ## Next
 
 - [ ] Show the total size and speed of the current download

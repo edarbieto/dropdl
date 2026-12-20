@@ -213,7 +213,7 @@ pub fn read_own(path: &Path) -> (Option<String>, Option<String>) {
 }
 
 /// Tags a library song should have, for the library check.
-#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord, serde::Serialize, serde::Deserialize)]
 pub enum Field {
     Title,
     Artist,
