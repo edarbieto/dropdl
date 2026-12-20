@@ -36,7 +36,7 @@ impl Song {
 
 /// What a refresh did with a song, kept in memory until the next check
 /// says why the song is still incomplete.
-#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, serde::Serialize, serde::Deserialize)]
 pub enum Outcome {
     NotOnYouTubeMusic,
     /// MusicBrainz didn't answer; the song was kept as it was.
@@ -47,6 +47,20 @@ pub enum Outcome {
 }
 
 impl Outcome {
+    /// The order of a refresh's summary.
+    pub const ALL: [Outcome; 5] = [Outcome::Refreshed, Outcome::NoMatch, Outcome::Busy, Outcome::NotOnYouTubeMusic, Outcome::Failed];
+
+    /// What the refresh did, after a count: "8 kept: MusicBrainz was busy".
+    pub fn done(self) -> &'static str {
+        match self {
+            Outcome::Refreshed => "refreshed",
+            Outcome::NoMatch => "without a MusicBrainz match",
+            Outcome::Busy => "kept: MusicBrainz was busy",
+            Outcome::NotOnYouTubeMusic => "kept: not found on YouTube Music",
+            Outcome::Failed => "failed",
+        }
+    }
+
     pub fn why(self, missing: &[Field]) -> &'static str {
         match self {
             Outcome::NotOnYouTubeMusic => "not found on YouTube Music",
@@ -60,6 +74,17 @@ impl Outcome {
             },
         }
     }
+}
+
+/// How many files had each outcome, in `Outcome::ALL` order, without zeros.
+pub fn tally<'a>(outcomes: impl IntoIterator<Item = &'a Outcome>) -> Vec<(Outcome, usize)> {
+    let all: Vec<Outcome> = outcomes.into_iter().copied().collect();
+    Outcome::ALL.into_iter().map(|o| (o, all.iter().filter(|&&a| a == o).count())).filter(|(_, n)| *n > 0).collect()
+}
+
+/// "228 refreshed, 8 kept: MusicBrainz was busy"
+pub fn tally_line(tally: &[(Outcome, usize)]) -> String {
+    tally.iter().map(|(o, n)| format!("{n} {}", o.done())).collect::<Vec<_>>().join(", ")
 }
 
 /// The incomplete songs of one folder, usually an album.
@@ -250,6 +275,15 @@ mod tests {
         assert_eq!(groups[0].why(), Some("no MusicBrainz match"));
         assert_eq!(groups[1].why(), Some("the sources don't have it"));
         assert_eq!(report.songs[1].lacks(), "no genre, lyrics");
+    }
+
+    #[test]
+    fn tallies() {
+        let outcomes = [Outcome::Busy, Outcome::Refreshed, Outcome::Refreshed, Outcome::NotOnYouTubeMusic, Outcome::Busy];
+        let tally = tally(&outcomes);
+        assert_eq!(tally, [(Outcome::Refreshed, 2), (Outcome::Busy, 2), (Outcome::NotOnYouTubeMusic, 1)]);
+        assert_eq!(tally_line(&tally), "2 refreshed, 2 kept: MusicBrainz was busy, 1 kept: not found on YouTube Music");
+        assert!(super::tally(&[]).is_empty());
     }
 
     #[test]

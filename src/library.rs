@@ -410,6 +410,7 @@ fn by_album(
         };
         let Some(id) = id else {
             on_event(Event::Log(format!("no album found: {}", song.path.display())));
+            on_event(Event::Outcome(song.path.to_path_buf(), Outcome::Failed));
             failed += 1;
             continue;
         };
