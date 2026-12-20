@@ -1035,7 +1035,10 @@ fn keep_old<'a>(
     synced_lyrics: bool,
 ) -> (Album, Option<String>, Option<&'a [u8]>) {
     let mut album = album.clone();
-    album.genre = album.genre.or_else(|| old.genre.clone());
+    if album.genre.is_none() {
+        album.genre = old.genres.first().cloned();
+        album.more_genres = old.genres.iter().skip(1).cloned().collect();
+    }
     let old_lyrics = || {
         let text = old.lyrics.clone()?;
         Some(if synced_lyrics { text } else { lyrics::strip_timestamps(&text) }).filter(|t| !t.trim().is_empty())
@@ -1128,7 +1131,7 @@ mod tests {
         let mut album = fixture_album("ram");
         album.genre = None;
         let old = tags::Old {
-            genre: Some("Disco".into()),
+            genres: vec!["Disco".into()],
             lyrics: Some("[00:01.00] La\n[00:02.00] Lo".into()),
             cover: Some(vec![1, 2]),
             musicbrainz: false,
@@ -1423,7 +1426,7 @@ mod e2e {
         assert!(!old_dir.exists());
         assert_eq!(tags::read_own(&path), (Some("zKSsP2084nU".into()), Some("140".into())));
         let now = tags::read_old(&path);
-        assert!(now.genre.is_some() && now.cover.is_some() && now.musicbrainz, "{now:?}");
+        assert!(!now.genres.is_empty() && now.cover.is_some() && now.musicbrainz, "{now:?}");
         let lyrics = now.lyrics.expect("lyrics");
         assert!(!lyrics.contains("[00:"), "synced lyrics are off");
         // Again: found by its DROPDL_ID, nothing moves.
@@ -1493,6 +1496,9 @@ mod e2e {
         assert_eq!(tag.pictures().len(), 1);
         assert!(tag.get_string(ItemKey::Lyrics).is_some(), "no lyrics");
         assert_eq!(tag.get_string(ItemKey::Genre), Some("Electronic"));
+        assert_eq!(tag.get_string(ItemKey::MusicBrainzReleaseType), Some("album"));
+        assert_eq!(tag.get_string(ItemKey::OriginalReleaseDate), Some("2013-05-17"));
+        assert!(tag.get_string(ItemKey::Label).is_some(), "label");
         let (id, format) = tags::read_own(&path);
         assert_eq!(id.as_deref(), Some("zKSsP2084nU"));
         assert!(format.is_some_and(|f| f.starts_with("14")), "format id");

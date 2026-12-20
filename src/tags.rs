@@ -8,7 +8,7 @@ use std::time::Duration;
 
 use lofty::config::{ParseOptions, WriteOptions};
 use lofty::id3::v2::Id3v2Tag;
-use lofty::mp4::{Atom, AtomData, AtomIdent, Ilst};
+use lofty::mp4::{AdvisoryRating, Atom, AtomData, AtomIdent, Ilst};
 use lofty::picture::{MimeType, Picture, PictureType};
 use lofty::prelude::*;
 use lofty::probe::Probe;
@@ -72,6 +72,10 @@ pub fn write(path: &Path, album: &Album, track: &Track, cover: Option<&[u8]>, ly
     match tag.tag_type() {
         TagType::Mp4Ilst => {
             let mut ilst = Ilst::from(tag);
+            // The advisory is a number in MP4 (`rtng`), which the generic tag can't hold.
+            if track.explicit {
+                ilst.set_advisory_rating(AdvisoryRating::Explicit);
+            }
             for (key, value) in own {
                 let ident = AtomIdent::Freeform { mean: Cow::Borrowed(MP4_MEAN), name: Cow::Borrowed(key) };
                 ilst.insert(Atom::new(ident, AtomData::UTF8(value)));
@@ -80,6 +84,9 @@ pub fn write(path: &Path, album: &Album, track: &Track, cover: Option<&[u8]>, ly
         }
         TagType::Id3v2 => {
             let mut id3 = Id3v2Tag::from(tag);
+            if track.explicit {
+                id3.insert_user_text("ITUNESADVISORY".into(), "1".into());
+            }
             for (key, value) in own {
                 id3.insert_user_text(key.to_string(), value);
             }
@@ -122,7 +129,8 @@ fn build(tag_type: TagType, album: &Album, track: &Track, cover: Option<&[u8]>, 
     if let Some(sort) = &album.artist_sort {
         text(ItemKey::AlbumArtistSortOrder, sort);
     }
-    if let Some(genre) = &album.genre {
+    // The main genre first: iPods and iTunes show only one.
+    for genre in album.genre.iter().chain(&album.more_genres) {
         text(ItemKey::Genre, genre);
     }
     if let Some(date) = &album.date {
@@ -135,7 +143,24 @@ fn build(tag_type: TagType, album: &Album, track: &Track, cover: Option<&[u8]>, 
     if album.compilation {
         text(ItemKey::FlagCompilation, "1");
     }
+    // Servers group an artist's albums, singles and EPs by it.
+    for kind in &album.release_types {
+        text(ItemKey::MusicBrainzReleaseType, kind);
+    }
+    if let Some(label) = &album.label {
+        text(ItemKey::Label, label);
+    }
+    if let Some(catalog) = &album.catalog {
+        text(ItemKey::CatalogNumber, catalog);
+    }
     if let Some(mb) = &album.mb {
+        // `date` is the original release; players that know both show the edition's too.
+        if let Some(date) = &album.date {
+            text(ItemKey::OriginalReleaseDate, date);
+        }
+        if let Some(date) = &album.release_date {
+            text(ItemKey::ReleaseDate, date);
+        }
         text(ItemKey::MusicBrainzReleaseId, &mb.release);
         text(ItemKey::MusicBrainzReleaseGroupId, &mb.release_group);
         for id in &mb.artists {
@@ -163,7 +188,8 @@ fn build(tag_type: TagType, album: &Album, track: &Track, cover: Option<&[u8]>, 
 /// lacks it.
 #[derive(Debug, Default)]
 pub struct Old {
-    pub genre: Option<String>,
+    /// The main genre first.
+    pub genres: Vec<String>,
     pub lyrics: Option<String>,
     pub cover: Option<Vec<u8>>,
     /// Tagged from a MusicBrainz release.
@@ -176,7 +202,7 @@ pub fn read_old(path: &Path) -> Old {
     let Some(tag) = file.primary_tag().or(file.first_tag()) else { return Old::default() };
     let text = |key: ItemKey| tag.get_string(key).map(str::to_string).filter(|s| !s.trim().is_empty());
     Old {
-        genre: text(ItemKey::Genre),
+        genres: tag.get_strings(ItemKey::Genre).filter(|g| !g.trim().is_empty()).map(str::to_string).collect(),
         lyrics: text(ItemKey::UnsyncLyrics).or_else(|| text(ItemKey::Lyrics)),
         cover: tag.pictures().first().map(|p| p.data().to_vec()),
         musicbrainz: text(ItemKey::MusicBrainzReleaseId).is_some(),
@@ -303,7 +329,7 @@ mod tests {
             let album = matched("ram");
             write(&path, &album, &album.tracks[0], Some(&COVER), Some("[00:01.00] La"), Some("140")).unwrap();
             let old = read_old(&path);
-            assert_eq!((old.genre, old.lyrics.as_deref()), (album.genre.clone(), Some("[00:01.00] La")), "{ext}");
+            assert_eq!((old.genres.first(), old.lyrics.as_deref()), (album.genre.as_ref(), Some("[00:01.00] La")), "{ext}");
             assert_eq!((old.cover.as_deref(), old.musicbrainz), (Some(&COVER[..]), true), "{ext}");
         }
     }
@@ -315,6 +341,7 @@ mod tests {
             assert_eq!(missing(&path), Field::ALL, "{ext}");
             let mut album = matched("ram");
             album.genre = None;
+            album.more_genres.clear();
             write(&path, &album, &album.tracks[0], None, None, Some("140")).unwrap();
             assert_eq!(missing(&path), [Field::Genre, Field::Cover, Field::Lyrics], "{ext}");
             album.genre = Some("Electronic".into());
@@ -377,7 +404,9 @@ mod tests {
             assert_eq!(tag.get_string(ItemKey::AlbumTitle), Some("Random Access Memories"));
             assert_eq!(tag.get_string(ItemKey::AlbumArtist), Some("Daft Punk"));
             assert_eq!(tag.get_string(ItemKey::AlbumArtistSortOrder), Some("Daft Punk"), "{ext}");
-            assert_eq!(strings(&tag, ItemKey::Genre), ["Electronic"], "{ext}");
+            // The main genre first, for iPods.
+            assert_eq!(strings(&tag, ItemKey::Genre), ["Electronic", "Disco", "Funk"], "{ext}");
+            assert_eq!(read_old(&path).genres, ["Electronic", "Disco", "Funk"], "{ext}");
             // Replaced, not added: one value each.
             assert_eq!(read_own(&path), (track.video_id.clone(), Some("141".into())), "{ext}");
             assert_single_own(&path);
@@ -391,6 +420,13 @@ mod tests {
             assert_eq!(tag.get_string(ItemKey::MusicBrainzRecordingId), track.mb_recording.as_deref(), "{ext}");
             assert_eq!(strings(&tag, ItemKey::MusicBrainzArtistId), track.mb_artists);
             assert!(tag.get_string(ItemKey::FlagCompilation).is_none());
+            assert_eq!(strings(&tag, ItemKey::MusicBrainzReleaseType), ["album"], "{ext}");
+            assert_eq!(tag.get_string(ItemKey::OriginalReleaseDate), Some("2013-05-17"), "{ext}");
+            assert_eq!(tag.get_string(ItemKey::ReleaseDate), Some("2013-05-17"), "{ext}");
+            // ID3's TPUB holds the label, read back as the publisher.
+            assert_eq!(tag.get_string(ItemKey::Label).or(tag.get_string(ItemKey::Publisher)), Some("Columbia"), "{ext}");
+            assert_eq!(tag.get_string(ItemKey::CatalogNumber), Some("G010002958055U"), "{ext}");
+            assert!(tag.get_string(ItemKey::ParentalAdvisory).is_none(), "{ext}");
             assert_eq!(tag.pictures().len(), 1);
             if ext == "mp3" {
                 // MP4 covers have no picture type.
@@ -416,6 +452,23 @@ mod tests {
             assert!(tag.get_string(ItemKey::MusicBrainzRecordingId).is_none());
             assert!(tag.get_string(ItemKey::UnsyncLyrics).or(tag.get_string(ItemKey::Lyrics)).is_none());
             assert!(tag.pictures().is_empty());
+            // YouTube Music's type; the dates and the label come only from MusicBrainz.
+            assert_eq!(strings(&tag, ItemKey::MusicBrainzReleaseType), ["album"], "{ext}");
+            assert!(tag.get_string(ItemKey::OriginalReleaseDate).is_none() && tag.get_string(ItemKey::Label).is_none());
+        }
+    }
+
+    #[test]
+    fn explicit() {
+        let album = ytm::fixture_album("ram");
+        let track = Track { explicit: true, ..album.tracks[0].clone() };
+        for ext in ["m4a", "mp3"] {
+            let path = audio(&format!("explicit-{ext}"), ext);
+            write(&path, &album, &track, None, None, None).unwrap();
+            assert_eq!(read(&path).get_string(ItemKey::ParentalAdvisory), Some("1"), "{ext}");
+            // A clean version loses the mark.
+            write(&path, &album, &album.tracks[0], None, None, None).unwrap();
+            assert!(read(&path).get_string(ItemKey::ParentalAdvisory).is_none(), "{ext}");
         }
     }
 

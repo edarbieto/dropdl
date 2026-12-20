@@ -25,6 +25,13 @@ pub struct Release {
     pub artists: Vec<Credit>,
     pub discs: Vec<Vec<MbTrack>>,
     pub genre: Option<String>,
+    pub more_genres: Vec<String>,
+    /// The release group's primary and secondary types, in lower case.
+    pub types: Vec<String>,
+    /// This edition's date.
+    pub edition_date: Option<String>,
+    pub label: Option<String>,
+    pub catalog: Option<String>,
 }
 
 pub struct Credit {
@@ -107,7 +114,7 @@ pub fn find(album: &Album) -> Result<Option<Release>, String> {
             if tried.contains(&id) {
                 continue;
             }
-            let release = parse_release(&get(&format!("release/{id}"), &[("inc", "recordings+artist-credits+release-groups+genres")])?)?;
+            let release = parse_release(&get(&format!("release/{id}"), &[("inc", "recordings+artist-credits+release-groups+genres+labels")])?)?;
             if matches(album, &release) {
                 return Ok(Some(release));
             }
@@ -158,7 +165,7 @@ pub fn named(link: &Pasted) -> Result<(String, Vec<String>), String> {
 /// match: the user chose it. Another track count is an error, because tracks
 /// are taken in order.
 pub fn chosen(album: &Album, link: &Pasted) -> Result<Release, String> {
-    let fetch = |id: &str| parse_release(&get(&format!("release/{id}"), &[("inc", "recordings+artist-credits+release-groups+genres")])?);
+    let fetch = |id: &str| parse_release(&get(&format!("release/{id}"), &[("inc", "recordings+artist-credits+release-groups+genres+labels")])?);
     let count = |r: &Release| r.discs.iter().map(Vec::len).sum::<usize>();
     let tracks = album.tracks.len();
     match link {
@@ -269,9 +276,14 @@ fn credits(v: &Value) -> Vec<Credit> {
 /// Genre names with acronyms that capitalizing words would spoil.
 const ACRONYMS: [&str; 6] = ["edm", "idm", "ebm", "r&b", "uk", "us"];
 
-/// The album's genre: the release group's most voted, ties broken by the
-/// first artist's votes; the artist's most voted when the album has none.
-fn genre(v: &Value) -> Option<String> {
+/// Genres after the main one, at most.
+const MORE_GENRES: usize = 2;
+
+/// The album's genres, the main one first: the release group's most voted,
+/// ties broken by the first artist's votes, then the response order; the
+/// artist's when the album has none. The others need at least half the
+/// main one's votes, since a vote or two can be anything.
+fn genres(v: &Value) -> Vec<String> {
     let votes = |genres: &Value| -> Vec<(String, u64)> {
         let genres = genres.as_array().map(Vec::as_slice).unwrap_or_default();
         genres.iter().filter_map(|g| Some((g["name"].as_str()?.to_string(), g["count"].as_u64().unwrap_or(0)))).collect()
@@ -279,13 +291,15 @@ fn genre(v: &Value) -> Option<String> {
     let album = votes(&v["release-group"]["genres"]);
     let artist = votes(&v["artist-credit"][0]["artist"]["genres"]);
     let by_artist = |name: &str| artist.iter().find(|(n, _)| n == name).map_or(0, |(_, c)| *c);
-    let best = if album.is_empty() {
-        artist.iter().max_by_key(|(_, c)| *c)
-    } else {
-        // max_by_key keeps the last of equal keys: reverse, so the response order wins ties.
-        album.iter().rev().max_by_key(|(n, c)| (*c, by_artist(n)))
-    };
-    best.map(|(name, _)| capitalize(name))
+    let mut ranked: Vec<(u64, u64, usize, &str)> = if album.is_empty() { &artist } else { &album }
+        .iter()
+        .enumerate()
+        .map(|(i, (name, count))| (*count, if album.is_empty() { 0 } else { by_artist(name) }, i, name.as_str()))
+        .collect();
+    // Most votes first; equal votes keep the response order.
+    ranked.sort_by(|a, b| b.0.cmp(&a.0).then(b.1.cmp(&a.1)).then(a.2.cmp(&b.2)));
+    let Some(&(top, ..)) = ranked.first() else { return Vec::new() };
+    ranked.iter().filter(|(count, ..)| count * 2 >= top).take(1 + MORE_GENRES).map(|(.., name)| capitalize(name)).collect()
 }
 
 /// "french house" → "French House", "synth-pop" → "Synth-Pop", "r&b" → "R&B".
@@ -306,6 +320,7 @@ fn credit_line(credits: &[Credit], name: impl Fn(&Credit) -> String) -> String {
 }
 
 pub fn parse_release(v: &Value) -> Result<Release, String> {
+    let labels = v["label-info"].as_array().map(Vec::as_slice).unwrap_or_default();
     let id = v["id"].as_str().ok_or("MusicBrainz: unexpected release")?;
     let discs = v["media"]
         .as_array()
@@ -335,8 +350,21 @@ pub fn parse_release(v: &Value) -> Result<Release, String> {
             .map(str::to_string),
         artists: credits(&v["artist-credit"]),
         discs,
-        genre: genre(v),
+        genre: genres(v).first().cloned(),
+        more_genres: genres(v).into_iter().skip(1).collect(),
+        types: release_types(&v["release-group"]),
+        edition_date: v["date"].as_str().filter(|d| !d.is_empty()).map(str::to_string),
+        label: labels.iter().find_map(|l| l["label"]["name"].as_str()).map(str::to_string),
+        // "[none]" marks a release known to have no catalog number.
+        catalog: labels.iter().filter_map(|l| l["catalog-number"].as_str()).find(|c| !c.is_empty() && *c != "[none]").map(str::to_string),
     })
+}
+
+/// "album", then secondary types such as "compilation" or "live", as
+/// MusicBrainz Picard writes them.
+fn release_types(group: &Value) -> Vec<String> {
+    let secondary = group["secondary-types"].as_array().map(Vec::as_slice).unwrap_or_default();
+    [&group["primary-type"]].into_iter().chain(secondary).filter_map(Value::as_str).map(str::to_lowercase).collect()
 }
 
 /// Same track count, every length within a few seconds, and at least 90% of
@@ -390,6 +418,11 @@ pub fn apply(album: &mut Album, release: &Release) {
     }
     album.artist_sort = sort_line(&release.artists);
     album.genre = release.genre.clone();
+    album.more_genres = release.more_genres.clone();
+    album.release_types = release.types.clone();
+    album.release_date = release.edition_date.clone();
+    album.label = release.label.clone();
+    album.catalog = release.catalog.clone();
     album.mb = Some(MbIds {
         release: release.id.clone(),
         release_group: release.release_group.clone(),
@@ -452,6 +485,9 @@ mod tests {
         apply(&mut album, &release);
         assert_eq!((album.discs, album.date.as_deref()), (1, Some("2013-05-17")));
         assert_eq!(album.artists, ["Daft Punk"]);
+        assert_eq!(album.release_types, ["album"]);
+        assert_eq!((album.release_date.as_deref(), album.label.as_deref()), (Some("2013-05-17"), Some("Columbia")));
+        assert_eq!(album.catalog.as_deref(), Some("G010002958055U"));
         let mb = album.mb.as_ref().unwrap();
         assert_eq!(mb.release, "5000a285-b67e-4cfc-b54b-2b98f1810d2e");
         assert_eq!(mb.release_group, "aa997ea0-2936-40bd-884d-3af8a0e064dc");
@@ -480,8 +516,13 @@ mod tests {
     #[test]
     fn genres() {
         // "alternative rock" and "nu metal" have 3 votes each; the artist has more for nu metal.
-        assert_eq!(parse_release(&fixture("mb_release_deftones")).unwrap().genre.as_deref(), Some("Nu Metal"));
-        let g = |v: Value| genre(&v);
+        let deftones = parse_release(&fixture("mb_release_deftones")).unwrap();
+        assert_eq!(deftones.genre.as_deref(), Some("Nu Metal"));
+        // Then those with at least half its votes (3): 3 and 2, not the 1-vote ones.
+        assert_eq!(deftones.more_genres, ["Alternative Rock", "Rock"]);
+        // At most two more: Electronic 17, Disco 13, Funk 9 (Electro 4 is under half).
+        assert_eq!(parse_release(&fixture("mb_release_ram")).unwrap().more_genres, ["Disco", "Funk"]);
+        let g = |v: Value| super::genres(&v).first().cloned();
         let artist = serde_json::json!([{"artist": {"genres": [{"name": "house", "count": 2}, {"name": "r&b", "count": 5}]}}]);
         assert_eq!(g(serde_json::json!({"artist-credit": artist})).as_deref(), Some("R&B"));
         // Equal votes everywhere: the first in the response.
@@ -498,6 +539,8 @@ mod tests {
         let mut album = crate::ytm::fixture_album("deftones");
         let release = parse_release(&fixture("mb_release_deftones")).unwrap();
         assert!(matches(&album, &release));
+        assert_eq!(release.types, ["album", "compilation"]);
+        assert!(release.label.is_none() && release.catalog.is_none(), "no label-info in this fixture");
         apply(&mut album, &release);
         assert_eq!(album.discs, 7);
         let at = |i: usize| (album.tracks[i].disc, album.tracks[i].number, album.tracks[i].title.as_str());

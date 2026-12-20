@@ -240,6 +240,11 @@ mod tests {
             mb: None,
             artist_sort: None,
             genre: None,
+            more_genres: Vec::new(),
+            release_types: Vec::new(),
+            release_date: None,
+            label: None,
+            catalog: None,
         };
         let track = |title: &str, artist: &str, duration: u32, video_id: &str| Track {
             title: title.into(),
@@ -252,6 +257,7 @@ mod tests {
             mb_artists: Vec::new(),
             credit: None,
             credit_sort: None,
+            explicit: false,
         };
         let mut lines = Vec::new();
         let mut log = |l: String| {

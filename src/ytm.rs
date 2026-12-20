@@ -427,12 +427,22 @@ fn parse_album(page: &Value, browse_id: &str) -> Result<Album, String> {
                 mb_artists: Vec::new(),
                 credit: None,
                 credit_sort: None,
+                explicit: find(item, "label", &|v| v == "Explicit").is_some(),
             }
         })
         .collect();
+    let compilation = album_artists == ["Various Artists"];
+    let mut release_types = vec![match kind {
+        ReleaseKind::Album => "album".to_string(),
+        ReleaseKind::Ep => "ep".into(),
+        ReleaseKind::Single => "single".into(),
+    }];
+    if compilation {
+        release_types.push("compilation".into());
+    }
     Ok(Album {
         title,
-        compilation: album_artists == ["Various Artists"],
+        compilation,
         artists: album_artists,
         kind,
         date: year.map(|y| y.to_string()),
@@ -443,6 +453,11 @@ fn parse_album(page: &Value, browse_id: &str) -> Result<Album, String> {
         mb: None,
         artist_sort: None,
         genre: None,
+        more_genres: Vec::new(),
+        release_types,
+        release_date: None,
+        label: None,
+        catalog: None,
     })
 }
 
@@ -875,6 +890,8 @@ mod tests {
         assert_eq!(a.title, "Random Access Memories");
         assert_eq!(a.artists, ["Daft Punk"]);
         assert_eq!((a.kind, a.date.as_deref(), a.compilation), (ReleaseKind::Album, Some("2013"), false));
+        assert_eq!(a.release_types, ["album"]);
+        assert!(a.tracks.iter().all(|t| !t.explicit));
         assert!(a.cover_url.unwrap().ends_with("=w1200-h1200-l90-rj"));
         assert_eq!(a.tracks.len(), 13);
         let t = &a.tracks[0];
@@ -927,6 +944,7 @@ mod tests {
     fn compilation() {
         let a = fixture_album("various");
         assert!(a.compilation);
+        assert_eq!(a.release_types, ["album", "compilation"]);
         assert_eq!(a.artists, ["Various Artists"]);
         assert!(a.tracks.iter().all(|t| !t.artists.is_empty() && t.artists != ["Various Artists"]));
     }
