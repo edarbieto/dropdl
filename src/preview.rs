@@ -141,7 +141,7 @@ impl Run {
             .stdout(Stdio::piped());
         let mut source = self.spawn(&mut ytdlp)?;
         let audio = source.stdout.take().ok_or("Preview: no audio")?;
-        let mut ffmpeg = command(tools.ffmpeg.join(ffmpeg_name()));
+        let mut ffmpeg = command(tools.ffmpeg.join(crate::tools::ffmpeg_name()));
         ffmpeg
             .args(["-y", "-v", "error", "-i", "pipe:0", "-ss"])
             .arg(clip_start(song.seconds).to_string())
@@ -176,7 +176,7 @@ impl Run {
         let wav = clip.with_extension("wav");
         if !wav.exists() {
             let tools = tools.ok_or("Preview: tools aren't ready")?;
-            let mut ffmpeg = command(tools.ffmpeg.join(ffmpeg_name()));
+            let mut ffmpeg = command(tools.ffmpeg.join(crate::tools::ffmpeg_name()));
             ffmpeg.args(["-y", "-v", "error", "-i"]).arg(clip).args(["-f", "wav"]).arg(&wav).stdin(Stdio::null()).stdout(Stdio::null());
             let mut convert = self.spawn(&mut ffmpeg)?;
             let status = convert.wait().map_err(|e| e.to_string());
@@ -209,10 +209,6 @@ fn linux_player() -> Option<PathBuf> {
         .iter()
         .flat_map(|name| std::env::split_paths(&path).map(move |dir| dir.join(name)))
         .find(|p| p.is_file())
-}
-
-fn ffmpeg_name() -> &'static str {
-    if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" }
 }
 
 /// A file name from a song link's id. Ids are letters, digits, `-` and `_`.

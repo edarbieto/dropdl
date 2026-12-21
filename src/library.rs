@@ -3,6 +3,7 @@
 //! tracks are skipped before downloading. Rules in docs/music-library.md.
 
 use std::cell::RefCell;
+use std::collections::BTreeSet;
 use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::{Arc, Mutex};
@@ -10,7 +11,7 @@ use std::sync::{Arc, Mutex};
 use crate::check::Outcome;
 use crate::job::{self, AudioFormat, Event, Mode, Request, Tools};
 use crate::music::{self, Album, Link, Track};
-use crate::{lyrics, musicbrainz, rebuild, tags, ytm};
+use crate::{lyrics, musicbrainz, rebuild, replaygain, tags, ytm};
 
 /// Longest file or folder name in bytes, to stay within Windows path limits.
 const MAX_NAME: usize = 120;
@@ -256,6 +257,9 @@ fn download_tracks(
                 failed.add_error(e);
             }
         }
+    }
+    if dir.is_dir() {
+        replay_gain(&tools.ffmpeg, std::slice::from_ref(&dir), cancel, on_event)?;
     }
     // Folders of an album that got no file at all.
     let _ = std::fs::remove_dir(&dir);
@@ -522,6 +526,7 @@ fn pick_album<'a>(hits: &'a [ytm::Hit], title: &str, artists: &[String]) -> Opti
 /// `link` is one pasted for them (`pasted`).
 pub fn run_refresh(
     req: &Request,
+    tools: &Tools,
     only: Option<&[PathBuf]>,
     link: Option<&str>,
     cancel: &AtomicBool,
@@ -542,6 +547,14 @@ pub fn run_refresh(
         return Err("cancelled".into());
     }
     let total = paths.len() as u32;
+    // A refresh of the check's songs doesn't look up those that lack only
+    // what is measured here (ReplayGain): MusicBrainz has nothing new for them.
+    let (local, paths): (Vec<PathBuf>, Vec<PathBuf>) =
+        paths.into_iter().partition(|p| only.is_some() && link.is_none() && tags::missing(p).iter().all(|f| f.local()));
+    for path in &local {
+        on_event(Event::Log(format!("lacks only ReplayGain, not looked up: {}", path.display())));
+        on_event(Event::Outcome(path.clone(), Outcome::Refreshed));
+    }
     let mut yt = ytm::Client::new();
     let mut failed = 0;
     let mut found: Vec<Found> = Vec::new();
@@ -605,6 +618,8 @@ pub fn run_refresh(
     let (albums, no_album) = by_album(&mut yt, &songs, cancel, &mut on_event)?;
     failed += no_album;
 
+    // Every folder the refresh read or wrote, for ReplayGain at the end.
+    let mut dirs: BTreeSet<PathBuf> = paths.iter().chain(&local).filter_map(|p| p.parent()).map(Path::to_path_buf).collect();
     let mut done = 0;
     for (n, (id, indexes)) in albums.iter().enumerate() {
         if cancel.load(Ordering::Relaxed) {
@@ -664,6 +679,7 @@ pub fn run_refresh(
             match result {
                 Ok(now) => {
                     in_dir |= now.starts_with(&dir);
+                    dirs.extend(now.parent().map(Path::to_path_buf));
                     let outcome = if album.mb.is_some() { Outcome::Refreshed } else { Outcome::NoMatch };
                     on_event(Event::Outcome(now.clone(), outcome));
                     on_event(Event::Done(now));
@@ -679,6 +695,9 @@ pub fn run_refresh(
             cover_file(&dir, &cover, &mut on_event);
         }
     }
+    // Needs no lookup, so songs MusicBrainz or YouTube Music skipped get it too.
+    let dirs: Vec<PathBuf> = dirs.into_iter().filter(|d| d.is_dir()).collect();
+    replay_gain(&tools.ffmpeg, &dirs, cancel, &mut on_event)?;
     match failed {
         0 => Ok(()),
         n => Err(format!("{n} of {total} files failed (see Log)")),
@@ -1047,6 +1066,69 @@ fn keep_old<'a>(
     (album, lyrics.or_else(old_lyrics), cover.or(old.cover.as_deref()))
 }
 
+/// Measures the loudness of the songs in these folders that lack it, and
+/// writes their track and album ReplayGain; an album is the songs of a
+/// folder with the same album tag. Measured songs aren't measured again (the
+/// audio never changes), and files are written only when a value changes.
+/// Errors are logged; `Err` only when cancelled.
+fn replay_gain(ffmpeg: &Path, dirs: &[PathBuf], cancel: &AtomicBool, on_event: &mut impl FnMut(Event)) -> Result<(), String> {
+    for (n, dir) in dirs.iter().enumerate() {
+        let Ok(entries) = std::fs::read_dir(dir) else { continue };
+        let mut files: Vec<PathBuf> = entries.filter_map(|e| Some(e.ok()?.path())).filter(|p| p.is_file() && rebuild::can_keep(p)).collect();
+        files.sort();
+        // Album title and its songs.
+        type Songs = Vec<(PathBuf, tags::GainTags)>;
+        let mut albums: Vec<(Option<String>, Songs)> = Vec::new();
+        for path in files {
+            let Some(gain) = tags::read_gain(&path) else { continue };
+            match albums.iter_mut().find(|(title, _)| *title == gain.album_title) {
+                Some((_, songs)) => songs.push((path, gain)),
+                None => albums.push((gain.album_title.clone(), vec![(path, gain)])),
+            }
+        }
+        for (_, songs) in albums {
+            let mut measured = Vec::new();
+            for (path, gain) in songs {
+                if cancel.load(Ordering::Relaxed) {
+                    return Err("cancelled".into());
+                }
+                let track = match gain.track {
+                    Some(track) => track,
+                    None => {
+                        let name = path.file_name().unwrap_or_default().to_string_lossy().into_owned();
+                        on_event(Event::Processing(format!("Measuring loudness [{}/{}] {name}", n + 1, dirs.len())));
+                        match replaygain::measure(ffmpeg, &path) {
+                            Ok(track) => track,
+                            Err(e) => {
+                                on_event(Event::Log(format!("ReplayGain: {}: {e}", path.display())));
+                                continue;
+                            }
+                        }
+                    }
+                };
+                measured.push((path, gain, track));
+            }
+            let lengths: Vec<_> = measured.iter().map(|(_, gain, track)| (*track, gain.seconds)).collect();
+            let Some(album) = replaygain::album(&lengths) else { continue };
+            let mut written = 0;
+            for (path, gain, track) in &measured {
+                if gain.track.map(replaygain::Loudness::tags) == Some(track.tags()) && gain.album.map(replaygain::Loudness::tags) == Some(album.tags()) {
+                    continue;
+                }
+                match tags::write_gain(path, *track, album) {
+                    Ok(()) => written += 1,
+                    Err(e) => on_event(Event::Log(format!("ReplayGain: {e}"))),
+                }
+            }
+            if written > 0 {
+                let (gain, _) = album.tags();
+                on_event(Event::Log(format!("ReplayGain: album {gain}, {written} files written: {}", dir.display())));
+            }
+        }
+    }
+    Ok(())
+}
+
 fn cover_file(dir: &Path, cover: &Option<Option<Vec<u8>>>, on_event: &mut impl FnMut(Event)) {
     if let Some(Some(cover)) = cover
         && let Err(e) = tags::write_cover_file(dir, cover)
@@ -1071,6 +1153,41 @@ mod tests {
     use super::*;
     use crate::music::fixture;
     use crate::{musicbrainz, ytm::fixture_album};
+
+    /// A refresh of the check's songs leaves songs that lack only ReplayGain
+    /// (here: nothing) to the local pass, without looking them up.
+    #[test]
+    fn refresh_without_lookup() {
+        let root = std::env::temp_dir().join("dropdl-library-local");
+        let _ = std::fs::remove_dir_all(&root);
+        let dir = root.join("Daft Punk/Random Access Memories (2013)");
+        std::fs::create_dir_all(&dir).unwrap();
+        let path = dir.join("01 - Give Life Back to Music.m4a");
+        std::fs::copy(format!("{}/tests/fixtures/audio/silence.m4a", env!("CARGO_MANIFEST_DIR")), &path).unwrap();
+        let mut album = fixture_album("ram");
+        musicbrainz::apply(&mut album, &musicbrainz::parse_release(&fixture("mb_release_ram")).unwrap());
+        tags::write(&path, &album, &album.tracks[0], Some(&[0xFF, 0xD8, 0xFF, 0xE0]), Some("La"), Some("140")).unwrap();
+        let loud = replaygain::Loudness { lufs: -12.0, peak: 1.0 };
+        tags::write_gain(&path, loud, loud).unwrap();
+        assert!(tags::missing(&path).is_empty());
+        let req = Request {
+            url: String::new(),
+            mode: Mode::Audio,
+            audio_format: AudioFormat::M4a,
+            out_dir: root.clone(),
+            browser: None,
+            template: None,
+            synced_lyrics: true,
+        };
+        // No tool is run: the song was measured already.
+        let tools = Tools { ytdlp: "unused".into(), deno: "unused".into(), ffmpeg: "unused".into() };
+        let mut events = Vec::new();
+        let result = run_refresh(&req, &tools, Some(std::slice::from_ref(&path)), None, &AtomicBool::new(false), |e| events.push(e));
+        assert!(result.is_ok(), "{result:?}");
+        assert!(events.iter().any(|e| matches!(e, Event::Outcome(p, Outcome::Refreshed) if *p == path)));
+        assert!(!events.iter().any(|e| matches!(e, Event::Processing(s) if s.starts_with("Looking up"))));
+        assert!(!events.iter().any(|e| matches!(e, Event::Done(_) | Event::Skipped(_))));
+    }
 
     #[test]
     fn pasted_links() {
@@ -1399,6 +1516,8 @@ mod e2e {
         });
         assert!(result.is_ok(), "{result:?}");
         let path = files.pop().unwrap();
+        let measured = tags::read_gain(&path).unwrap();
+        assert!(measured.track.is_some() && measured.album.is_some(), "ReplayGain after the download: {measured:?}");
 
         let mut album = ytm::Client::new().album("MPREb_K8qWMWVqXGi").unwrap();
         album.genre = None;
@@ -1414,7 +1533,7 @@ mod e2e {
         req.synced_lyrics = false;
         let refresh = || {
             let mut done = Vec::new();
-            let result = run_refresh(&req, None, None, &AtomicBool::new(false), |e| match e {
+            let result = run_refresh(&req, &tools, None, None, &AtomicBool::new(false), |e| match e {
                 Event::Done(p) => done.push(p),
                 Event::Log(l) => println!("{l}"),
                 Event::Skipped(p) => panic!("skipped: {}", p.display()),
@@ -1430,6 +1549,10 @@ mod e2e {
         assert!(!now.genres.is_empty() && now.cover.is_some() && now.musicbrainz, "{now:?}");
         let lyrics = now.lyrics.expect("lyrics");
         assert!(!lyrics.contains("[00:"), "synced lyrics are off");
+        // The loudness stays through the new tags; the album is now this one song.
+        let gain = tags::read_gain(&path).unwrap();
+        assert_eq!(gain.track, measured.track);
+        assert_eq!(gain.album.map(replaygain::Loudness::tags), gain.track.map(replaygain::Loudness::tags));
         // Again: found by its DROPDL_ID, nothing moves.
         assert_eq!(refresh(), std::slice::from_ref(&path));
 
@@ -1439,7 +1562,7 @@ mod e2e {
         assert_eq!(tags::read_own(&path), (None, None));
         let pasted = |link: &str| {
             let mut done = Vec::new();
-            let result = run_refresh(&req, Some(std::slice::from_ref(&path)), Some(link), &AtomicBool::new(false), |e| match e {
+            let result = run_refresh(&req, &tools, Some(std::slice::from_ref(&path)), Some(link), &AtomicBool::new(false), |e| match e {
                 Event::Done(p) => done.push(p),
                 Event::Log(l) => println!("{l}"),
                 _ => {}
@@ -1498,6 +1621,7 @@ mod e2e {
         assert!(tag.get_string(ItemKey::Lyrics).is_some(), "no lyrics");
         assert_eq!(tag.get_string(ItemKey::Genre), Some("Electronic"));
         assert_eq!(tag.get_string(ItemKey::MusicBrainzReleaseType), Some("album"));
+        assert!(tag.get_string(ItemKey::ReplayGainTrackGain).is_some_and(|g| g.ends_with(" dB")), "ReplayGain");
         assert_eq!(tag.get_string(ItemKey::OriginalReleaseDate), Some("2013-05-17"));
         assert!(tag.get_string(ItemKey::Label).is_some(), "label");
         let (id, format) = tags::read_own(&path);

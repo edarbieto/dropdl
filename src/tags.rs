@@ -15,6 +15,7 @@ use lofty::probe::Probe;
 use lofty::tag::{ItemValue, Tag, TagItem, TagType};
 
 use crate::music::{Album, Track};
+use crate::replaygain::Loudness;
 
 /// dropdl's own tags (ID3 `TXXX`, MP4 `----:com.apple.iTunes:…`): the
 /// YouTube Music id of the song, and yt-dlp's format id of its audio.
@@ -64,7 +65,15 @@ pub fn write(path: &Path, album: &Album, track: &Track, cover: Option<&[u8]>, ly
     let file = Probe::new(&mut data).guess_file_type().map_err(|e| err(&e))?.read().map_err(|e| err(&e))?;
     data.rewind().map_err(|e| err(&e))?;
     // Saving replaces the whole tag of that type, including what yt-dlp wrote.
-    let tag = build(file.primary_tag_type(), album, track, cover, lyrics);
+    let mut tag = build(file.primary_tag_type(), album, track, cover, lyrics);
+    // The audio doesn't change, so its measured loudness stays.
+    if let Some(old) = file.primary_tag() {
+        for key in GAIN_KEYS {
+            if let Some(value) = old.get_string(key) {
+                tag.insert_text(key, value.to_string());
+            }
+        }
+    }
     // lofty's generic tag has no custom keys: add them to the format's own tag.
     let own = [(SOURCE_ID, track.video_id.as_deref()), (SOURCE_FORMAT, format)];
     let own = own.into_iter().filter_map(|(key, value)| Some((key, value?.to_string())));
@@ -102,12 +111,83 @@ pub fn write(path: &Path, album: &Album, track: &Track, cover: Option<&[u8]>, ly
         data.rewind().map_err(|e| err(&e))?;
         other.remove_from(&mut data, options).map_err(|e| err(&e))?;
     }
-    // A temporary file and a rename, so a failure never leaves a half-written file.
+    replace_file(path, data.into_inner())
+}
+
+/// A temporary file and a rename, so a failure never leaves a half-written file.
+fn replace_file(path: &Path, data: Vec<u8>) -> Result<(), String> {
     let tmp = path.with_extension("tagging");
-    std::fs::write(&tmp, data.into_inner()).and_then(|()| std::fs::rename(&tmp, path)).map_err(|e| {
+    std::fs::write(&tmp, data).and_then(|()| std::fs::rename(&tmp, path)).map_err(|e| {
         let _ = std::fs::remove_file(&tmp);
-        err(&e)
+        format!("{}: {e}", path.display())
     })
+}
+
+/// Track gain and peak, album gain and peak.
+const GAIN_KEYS: [ItemKey; 4] =
+    [ItemKey::ReplayGainTrackGain, ItemKey::ReplayGainTrackPeak, ItemKey::ReplayGainAlbumGain, ItemKey::ReplayGainAlbumPeak];
+/// Their names in MP4 (`----:com.apple.iTunes:…`, lower case as other
+/// taggers write them) and ID3 (`TXXX`), in the order of `GAIN_KEYS`.
+const GAIN_NAMES: [&str; 4] = ["replaygain_track_gain", "replaygain_track_peak", "replaygain_album_gain", "replaygain_album_peak"];
+
+/// What `library::replay_gain` needs of a file: its ReplayGain tags, album
+/// title and length.
+#[derive(Debug, Default)]
+pub struct GainTags {
+    pub track: Option<Loudness>,
+    pub album: Option<Loudness>,
+    pub album_title: Option<String>,
+    pub seconds: f64,
+}
+
+/// A file's `GainTags`; `None` for unreadable files.
+pub fn read_gain(path: &Path) -> Option<GainTags> {
+    let file = lofty::read_from_path(path).ok()?;
+    let seconds = file.properties().duration().as_secs_f64();
+    let Some(tag) = file.primary_tag().or(file.first_tag()) else { return Some(GainTags { seconds, ..GainTags::default() }) };
+    let pair = |gain, peak| Loudness::from_tags(tag.get_string(gain)?, tag.get_string(peak)?);
+    Some(GainTags {
+        track: pair(ItemKey::ReplayGainTrackGain, ItemKey::ReplayGainTrackPeak),
+        album: pair(ItemKey::ReplayGainAlbumGain, ItemKey::ReplayGainAlbumPeak),
+        album_title: tag.get_string(ItemKey::AlbumTitle).map(str::to_string),
+        seconds,
+    })
+}
+
+/// Writes a file's track and album ReplayGain into its own tag, keeping the rest.
+pub fn write_gain(path: &Path, track: Loudness, album: Loudness) -> Result<(), String> {
+    let err = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
+    let (track_gain, track_peak) = track.tags();
+    let (album_gain, album_peak) = album.tags();
+    let values = GAIN_NAMES.into_iter().zip([track_gain, track_peak, album_gain, album_peak]);
+    let mut data = Cursor::new(std::fs::read(path).map_err(|e| err(&e))?);
+    let options = ParseOptions::new();
+    let write = WriteOptions::default();
+    match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
+        Some("m4a") => {
+            let file = lofty::mp4::Mp4File::read_from(&mut data, options).map_err(|e| err(&e))?;
+            let mut ilst = file.ilst().cloned().unwrap_or_default();
+            for (name, value) in values {
+                let ident = AtomIdent::Freeform { mean: Cow::Borrowed(MP4_MEAN), name: Cow::Borrowed(name) };
+                ilst.remove(&ident).for_each(drop);
+                ilst.insert(Atom::new(ident, AtomData::UTF8(value)));
+            }
+            data.rewind().map_err(|e| err(&e))?;
+            ilst.save_to(&mut data, write)
+        }
+        Some("mp3") => {
+            let file = lofty::mpeg::MpegFile::read_from(&mut data, options).map_err(|e| err(&e))?;
+            let mut id3 = file.id3v2().cloned().unwrap_or_default();
+            for (name, value) in values {
+                id3.insert_user_text(name.to_ascii_uppercase(), value);
+            }
+            data.rewind().map_err(|e| err(&e))?;
+            id3.save_to(&mut data, write)
+        }
+        _ => return Err(err(&"not an M4A or MP3 file")),
+    }
+    .map_err(|e| err(&e))?;
+    replace_file(path, data.into_inner())
 }
 
 fn build(tag_type: TagType, album: &Album, track: &Track, cover: Option<&[u8]>, lyrics: Option<&str>) -> Tag {
@@ -248,12 +328,14 @@ pub enum Field {
     Track,
     Year,
     Genre,
+    ReleaseType,
     Cover,
     Lyrics,
+    ReplayGain,
 }
 
 impl Field {
-    pub const ALL: [Field; 9] = [
+    pub const ALL: [Field; 11] = [
         Field::Title,
         Field::Artist,
         Field::AlbumArtist,
@@ -261,9 +343,16 @@ impl Field {
         Field::Track,
         Field::Year,
         Field::Genre,
+        Field::ReleaseType,
         Field::Cover,
         Field::Lyrics,
+        Field::ReplayGain,
     ];
+
+    /// Measured from the file, without looking anything up.
+    pub fn local(self) -> bool {
+        self == Field::ReplayGain
+    }
 
     pub fn label(self) -> &'static str {
         match self {
@@ -274,8 +363,10 @@ impl Field {
             Field::Track => "track number",
             Field::Year => "year",
             Field::Genre => "genre",
+            Field::ReleaseType => "release type",
             Field::Cover => "cover",
             Field::Lyrics => "lyrics",
+            Field::ReplayGain => "ReplayGain",
         }
     }
 }
@@ -296,8 +387,11 @@ pub fn missing(path: &Path) -> Vec<Field> {
             Field::Track => tag.track().is_none(),
             Field::Year => !has(ItemKey::RecordingDate) && !has(ItemKey::Year),
             Field::Genre => !has(ItemKey::Genre),
+            // Always written since v0.7 (MusicBrainz, else YouTube Music): older files lack it.
+            Field::ReleaseType => !has(ItemKey::MusicBrainzReleaseType),
             Field::Cover => tag.pictures().is_empty(),
             Field::Lyrics => !has(ItemKey::UnsyncLyrics) && !has(ItemKey::Lyrics),
+            Field::ReplayGain => !has(ItemKey::ReplayGainTrackGain) || !has(ItemKey::ReplayGainAlbumGain),
         })
         .collect()
 }
@@ -342,13 +436,53 @@ mod tests {
             let mut album = matched("ram");
             album.genre = None;
             album.more_genres.clear();
+            // Files tagged before the release type existed.
+            let types = std::mem::take(&mut album.release_types);
             write(&path, &album, &album.tracks[0], None, None, Some("140")).unwrap();
-            assert_eq!(missing(&path), [Field::Genre, Field::Cover, Field::Lyrics], "{ext}");
+            assert_eq!(missing(&path), [Field::Genre, Field::ReleaseType, Field::Cover, Field::Lyrics, Field::ReplayGain], "{ext}");
+            album.release_types = types;
             album.genre = Some("Electronic".into());
             write(&path, &album, &album.tracks[0], Some(&COVER), Some("La"), Some("140")).unwrap();
+            assert_eq!(missing(&path), [Field::ReplayGain], "{ext}");
+            write_gain(&path, LOUD, LOUD).unwrap();
             assert!(missing(&path).is_empty(), "{ext}");
         }
         assert_eq!(missing(Path::new("/no/such/file.m4a")), Field::ALL);
+    }
+
+    const LOUD: Loudness = Loudness { lufs: -12.1, peak: 1.109175 };
+
+    #[test]
+    fn replay_gain() {
+        let album = matched("ram");
+        let quieter = Loudness { lufs: -14.0, peak: 0.8 };
+        for ext in ["m4a", "mp3"] {
+            let path = audio(&format!("gain-{ext}"), ext);
+            let none = read_gain(&path).unwrap();
+            assert!(none.track.is_none() && none.album.is_none() && none.seconds >= 0.9, "{ext}: {none:?}");
+            write(&path, &album, &album.tracks[0], Some(&COVER), None, Some("140")).unwrap();
+            // Twice: the second replaces the first.
+            write_gain(&path, quieter, quieter).unwrap();
+            write_gain(&path, LOUD, quieter).unwrap();
+            let tag = read(&path);
+            assert_eq!(strings(&tag, ItemKey::ReplayGainTrackGain), ["-5.90 dB"], "{ext}");
+            assert_eq!(strings(&tag, ItemKey::ReplayGainTrackPeak), ["1.109175"], "{ext}");
+            assert_eq!(strings(&tag, ItemKey::ReplayGainAlbumGain), ["-4.00 dB"], "{ext}");
+            assert_eq!(strings(&tag, ItemKey::ReplayGainAlbumPeak), ["0.800000"], "{ext}");
+            // The rest of the tags stays, dropdl's own included.
+            assert_eq!(strings(&tag, ItemKey::TrackTitle), [album.tracks[0].title.as_str()], "{ext}");
+            assert_eq!(tag.pictures().len(), 1, "{ext}");
+            assert_eq!(read_own(&path).1.as_deref(), Some("140"), "{ext}");
+            assert_single_own(&path);
+            let gain = read_gain(&path).unwrap();
+            assert_eq!(gain.track.map(Loudness::tags), Some(LOUD.tags()), "{ext}");
+            assert_eq!(gain.album_title.as_deref(), Some(album.title.as_str()), "{ext}");
+            // New tags keep the measured loudness: the audio didn't change.
+            write(&path, &album, &album.tracks[1], None, None, Some("140")).unwrap();
+            let again = read_gain(&path).unwrap();
+            assert_eq!((again.track.map(Loudness::tags), again.album.map(Loudness::tags)), (Some(LOUD.tags()), Some(quieter.tags())), "{ext}");
+            assert_eq!(strings(&read(&path), ItemKey::ReplayGainTrackGain), ["-5.90 dB"], "{ext}");
+        }
     }
 
     fn matched(name: &str) -> Album {
