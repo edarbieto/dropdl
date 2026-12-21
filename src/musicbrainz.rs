@@ -2,6 +2,7 @@
 //! track by track. Matching rules in docs/music-library.md.
 
 use std::sync::Mutex;
+use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::{Duration, Instant};
 
 use serde_json::Value;
@@ -15,6 +16,30 @@ const USER_AGENT: &str = concat!("dropdl/", env!("CARGO_PKG_VERSION"), " ( ", en
 const MAX_CANDIDATES: usize = 3;
 /// Allowed difference between YouTube Music and MusicBrainz track lengths.
 const MAX_LENGTH_DIFF: u32 = 3;
+/// How long a request keeps trying while MusicBrainz is busy. At busy times
+/// its global limit refuses most requests from everyone (in December 2026,
+/// 80% of searches and 37% of lookups), each with "Retry-After: 1" after
+/// about 2 s: some 25 tries, enough for 99% of searches to get through.
+const PATIENCE: Duration = Duration::from_secs(90);
+/// Start of the error of a request MusicBrainz kept refusing: busy, not "no match".
+const BUSY: &str = "MusicBrainz is busy";
+const INC: &str = "recordings+artist-credits+release-groups+genres+labels";
+
+thread_local! {
+    /// Requests this thread retried while MusicBrainz was busy, for the Log.
+    static RETRIES: std::cell::Cell<u32> = const { std::cell::Cell::new(0) };
+}
+
+/// The retries of this thread's requests since the last call.
+pub fn take_retries() -> u32 {
+    RETRIES.take()
+}
+
+/// Whether `error` says MusicBrainz was busy (or the request was cancelled),
+/// rather than that the release doesn't fit.
+pub fn is_busy(error: &str) -> bool {
+    error.starts_with(BUSY) || error == "cancelled"
+}
 
 pub struct Release {
     pub id: String,
@@ -61,35 +86,84 @@ fn wait_turn() {
     *last = Some(Instant::now());
 }
 
-fn get(path: &str, query: &[(&str, &str)]) -> Result<Value, String> {
+/// The wait before a retry: what Retry-After asks, from 1 to 30 s.
+fn retry_delay(retry_after: Option<u64>) -> Duration {
+    Duration::from_secs(retry_after.unwrap_or(1).clamp(1, 30))
+}
+
+/// Sleeps for `d` unless cancelled first.
+fn pause(d: Duration, cancel: &AtomicBool) -> Result<(), String> {
+    let end = Instant::now() + d;
+    while let Some(left) = end.checked_duration_since(Instant::now()).filter(|l| !l.is_zero()) {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("cancelled".into());
+        }
+        std::thread::sleep(left.min(Duration::from_millis(100)));
+    }
+    Ok(())
+}
+
+fn get(path: &str, query: &[(&str, &str)], cancel: &AtomicBool) -> Result<Value, String> {
     let err = |e: &dyn std::fmt::Display| format!("MusicBrainz: {e}");
-    let agent: ureq::Agent = ureq::Agent::config_builder().timeout_global(Some(Duration::from_secs(20))).build().into();
+    let agent: ureq::Agent =
+        ureq::Agent::config_builder().http_status_as_error(false).timeout_global(Some(Duration::from_secs(20))).build().into();
+    let start = Instant::now();
     let mut attempt = 0;
     loop {
+        if cancel.load(Ordering::Relaxed) {
+            return Err("cancelled".into());
+        }
         attempt += 1;
         wait_turn();
         let mut req = agent.get(&format!("{API}{path}")).header("User-Agent", USER_AGENT).query("fmt", "json");
         for (k, v) in query {
             req = req.query(k, v);
         }
-        match req.call() {
+        let (why, retry_after) = match req.call() {
+            // A busy service can also stall the answer until the timeout.
+            Ok(mut resp) if resp.status() == 200 => match resp.body_mut().read_to_string() {
+                Ok(text) => return serde_json::from_str(&text).map_err(|e| err(&e)),
+                Err(e) => (e.to_string(), None),
+            },
             // 503 means "slow down": the service is busy or requests came too fast.
-            // A busy service also resets connections (December 2026).
-            Err(ureq::Error::StatusCode(503) | ureq::Error::Io(_) | ureq::Error::ConnectionFailed) if attempt < 3 => {
-                std::thread::sleep(Duration::from_secs(2 * attempt))
+            Ok(resp) if resp.status() == 503 => {
+                let after = resp.headers().get("retry-after").and_then(|v| v.to_str().ok()?.trim().parse().ok());
+                ("503".to_string(), after)
             }
+            Ok(resp) => return Err(format!("MusicBrainz: HTTP {}", resp.status().as_u16())),
+            // A busy service also resets connections and times out (December 2026).
+            Err(e @ (ureq::Error::Io(_) | ureq::Error::ConnectionFailed | ureq::Error::Timeout(_))) => (e.to_string(), None),
             Err(e) => return Err(err(&e)),
-            Ok(mut resp) => {
-                let text = resp.body_mut().read_to_string().map_err(|e| err(&e))?;
-                return serde_json::from_str(&text).map_err(|e| err(&e));
-            }
+        };
+        let delay = retry_delay(retry_after);
+        if start.elapsed() + delay > PATIENCE {
+            return Err(format!("{BUSY} ({why} after {attempt} tries)"));
         }
+        RETRIES.set(RETRIES.get() + 1);
+        pause(delay, cancel)?;
     }
+}
+
+/// A release with its tracks and the details dropdl writes.
+fn release(id: &str, cancel: &AtomicBool) -> Result<Release, String> {
+    parse_release(&get(&format!("release/{id}"), &[("inc", INC)], cancel)?)
+}
+
+fn track_count(release: &Release) -> usize {
+    release.discs.iter().map(Vec::len).sum()
+}
+
+/// The release an album's files were tagged from, when it still has the
+/// album's track count: one lookup instead of a search, which also keeps an
+/// edition the user pasted. `None` for another track count.
+pub fn known(album: &Album, id: &str, cancel: &AtomicBool) -> Result<Option<Release>, String> {
+    let release = release(id, cancel)?;
+    Ok((track_count(&release) == album.tracks.len()).then_some(release))
 }
 
 /// The release that matches `album`, if any. Searches from strict to loose,
 /// and stops after `MAX_CANDIDATES` release lookups in total.
-pub fn find(album: &Album) -> Result<Option<Release>, String> {
+pub fn find(album: &Album, cancel: &AtomicBool) -> Result<Option<Release>, String> {
     let Some(artist) = album.artists.first() else { return Ok(None) };
     let base = music::base_title(&album.title);
     let mut queries = vec![format!("artist:\"{}\" AND release:\"{}\"", quote(artist), quote(&album.title))];
@@ -106,7 +180,7 @@ pub fn find(album: &Album) -> Result<Option<Release>, String> {
 
     let mut tried = Vec::new();
     for query in queries {
-        let search = get("release", &[("query", &query), ("limit", "100")])?;
+        let search = get("release", &[("query", &query), ("limit", "100")], cancel)?;
         for id in candidates(&search, album.tracks.len(), &album.artists) {
             if tried.len() == MAX_CANDIDATES {
                 return Ok(None);
@@ -114,7 +188,7 @@ pub fn find(album: &Album) -> Result<Option<Release>, String> {
             if tried.contains(&id) {
                 continue;
             }
-            let release = parse_release(&get(&format!("release/{id}"), &[("inc", "recordings+artist-credits+release-groups+genres+labels")])?)?;
+            let release = release(&id, cancel)?;
             if matches(album, &release) {
                 return Ok(Some(release));
             }
@@ -150,12 +224,12 @@ pub fn pasted(text: &str) -> Option<Pasted> {
 }
 
 /// The title and artist names of a pasted release or release group.
-pub fn named(link: &Pasted) -> Result<(String, Vec<String>), String> {
+pub fn named(link: &Pasted, cancel: &AtomicBool) -> Result<(String, Vec<String>), String> {
     let path = match link {
         Pasted::Release(id) => format!("release/{id}"),
         Pasted::ReleaseGroup(id) => format!("release-group/{id}"),
     };
-    let v = get(&path, &[("inc", "artist-credits")])?;
+    let v = get(&path, &[("inc", "artist-credits")], cancel)?;
     let title = v["title"].as_str().ok_or("MusicBrainz: unexpected answer")?.to_string();
     Ok((title, credits(&v["artist-credit"]).into_iter().map(|c| c.name).collect()))
 }
@@ -164,9 +238,9 @@ pub fn named(link: &Pasted) -> Result<(String, Vec<String>), String> {
 /// track count that matches best. Titles and lengths aren't required to
 /// match: the user chose it. Another track count is an error, because tracks
 /// are taken in order.
-pub fn chosen(album: &Album, link: &Pasted) -> Result<Release, String> {
-    let fetch = |id: &str| parse_release(&get(&format!("release/{id}"), &[("inc", "recordings+artist-credits+release-groups+genres+labels")])?);
-    let count = |r: &Release| r.discs.iter().map(Vec::len).sum::<usize>();
+pub fn chosen(album: &Album, link: &Pasted, cancel: &AtomicBool) -> Result<Release, String> {
+    let fetch = |id: &str| release(id, cancel);
+    let count = track_count;
     let tracks = album.tracks.len();
     match link {
         Pasted::Release(id) => {
@@ -177,7 +251,7 @@ pub fn chosen(album: &Album, link: &Pasted) -> Result<Release, String> {
             }
         }
         Pasted::ReleaseGroup(id) => {
-            let browse = get("release", &[("release-group", id), ("inc", "media"), ("limit", "100")])?;
+            let browse = get("release", &[("release-group", id), ("inc", "media"), ("limit", "100")], cancel)?;
             let ids = in_group(&browse, tracks);
             if ids.is_empty() {
                 return Err(format!("MusicBrainz: no release of the pasted group has {tracks} tracks"));
@@ -454,6 +528,32 @@ mod tests {
         assert_eq!(ids.len(), MAX_CANDIDATES);
         assert_eq!(ids[0], "92fd4a2c-2527-3d6b-b52e-c7d3904ec94f", "the CD first");
         assert!(in_group(&browse, 11).is_empty());
+    }
+
+    #[test]
+    fn retry_delays() {
+        let secs = |after| retry_delay(after).as_secs();
+        assert_eq!([secs(None), secs(Some(0)), secs(Some(1)), secs(Some(10)), secs(Some(3600))], [1, 1, 1, 10, 30]);
+        // A refused request took about 2 s (December 2026): at least 20 tries
+        // fit, so a search that gets through 1 time in 5 fails in under 1%.
+        let tries = PATIENCE.as_secs_f64() / (2.0 + retry_delay(Some(1)).as_secs_f64());
+        assert!(tries >= 20.0 && 0.8_f64.powf(tries) < 0.01, "{tries}");
+    }
+
+    #[test]
+    fn busy_errors() {
+        assert!(is_busy(&format!("{BUSY} (503 after 25 tries)")));
+        assert!(is_busy("cancelled"));
+        assert!(!is_busy("MusicBrainz: HTTP 404"));
+        assert!(!is_busy("MusicBrainz: the pasted release has 11 tracks, the album 12"));
+    }
+
+    #[test]
+    fn pause_stops_on_cancel() {
+        let start = Instant::now();
+        assert_eq!(pause(Duration::from_secs(5), &AtomicBool::new(true)), Err("cancelled".into()));
+        assert!(start.elapsed() < Duration::from_secs(1));
+        assert_eq!(pause(Duration::from_millis(10), &AtomicBool::new(false)), Ok(()));
     }
 
     #[test]

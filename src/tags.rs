@@ -272,8 +272,8 @@ pub struct Old {
     pub genres: Vec<String>,
     pub lyrics: Option<String>,
     pub cover: Option<Vec<u8>>,
-    /// Tagged from a MusicBrainz release.
-    pub musicbrainz: bool,
+    /// The MusicBrainz release it was tagged from.
+    pub musicbrainz: Option<String>,
 }
 
 /// The values of `Old` in a file's tags; empty for unreadable files.
@@ -285,7 +285,7 @@ pub fn read_old(path: &Path) -> Old {
         genres: tag.get_strings(ItemKey::Genre).filter(|g| !g.trim().is_empty()).map(str::to_string).collect(),
         lyrics: text(ItemKey::UnsyncLyrics).or_else(|| text(ItemKey::Lyrics)),
         cover: tag.pictures().first().map(|p| p.data().to_vec()),
-        musicbrainz: text(ItemKey::MusicBrainzReleaseId).is_some(),
+        musicbrainz: text(ItemKey::MusicBrainzReleaseId),
     }
 }
 
@@ -419,12 +419,12 @@ mod tests {
     fn old_values() {
         for ext in ["m4a", "mp3"] {
             let path = audio(&format!("old-{ext}"), ext);
-            assert!(!read_old(&path).musicbrainz);
+            assert!(read_old(&path).musicbrainz.is_none());
             let album = matched("ram");
             write(&path, &album, &album.tracks[0], Some(&COVER), Some("[00:01.00] La"), Some("140")).unwrap();
             let old = read_old(&path);
             assert_eq!((old.genres.first(), old.lyrics.as_deref()), (album.genre.as_ref(), Some("[00:01.00] La")), "{ext}");
-            assert_eq!((old.cover.as_deref(), old.musicbrainz), (Some(&COVER[..]), true), "{ext}");
+            assert_eq!((old.cover.as_deref(), old.musicbrainz.is_some()), (Some(&COVER[..]), true), "{ext}");
         }
     }
 

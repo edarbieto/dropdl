@@ -63,7 +63,7 @@ cargo test                      # offline unit tests
 cargo test -- --ignored --nocapture   # e2e: installs tools + real downloads (network)
 ```
 
-The e2e tests (`install_and_download`, `cancel`, `library::e2e::song`, `library::e2e::search_result`, `library::e2e::artist`, `library::e2e::playlist`, `library::e2e::rebuild`, `library::e2e::refresh`) honor `DROPDL_TEST_URLS` (space-separated), `DROPDL_TEST_OUT` and `DROPDL_HOME` (data folder; set it to reuse an existing `bin/` instead of downloading ~400 MB of tools again). Don't run it against the user's real Downloads folder.
+The e2e tests (`install_and_download`, `cancel`, `library::e2e::song`, `library::e2e::search_result`, `library::e2e::artist`, `library::e2e::playlist`, `library::e2e::rebuild`, `library::e2e::refresh`, `library::e2e::refresh_folder`) honor `DROPDL_TEST_URLS` (space-separated), `DROPDL_TEST_OUT` and `DROPDL_HOME` (data folder; set it to reuse an existing `bin/` instead of downloading ~400 MB of tools again). Don't run it against the user's real Downloads folder.
 
 ## Conventions
 
@@ -79,6 +79,7 @@ The e2e tests (`install_and_download`, `cancel`, `library::e2e::song`, `library:
 
 ## Gotchas
 
+- MusicBrainz's 503s at busy times come from its **global** limit (`x-ratelimit-zone: global`, or `search` with `search-shed`), shared by all its users, not from dropdl's rate: in December 2026 80% of searches and 37% of lookups were refused, each with `Retry-After: 1`. `musicbrainz::get` keeps retrying for up to 90 s at one request per second, and a refresh looks up the release ID already in the tags instead of searching (`musicbrainz::known`).
 - YouTube needs a JS runtime (deno), passed via `--js-runtimes deno:<path>`.
 - `--no-playlist` is always passed. It only affects links that point to both a video and a playlist. Pure playlist/album links still download fully.
 - Cookies come from Firefox, plus Chrome on macOS only (`job::browsers`): Chrome can't be read on Windows (app-bound encryption), and Linux is untested. On macOS yt-dlp reads Chrome's key from the Keychain through `security`, which asks once (Always Allow); a denied key shows as "no key found" (`job::cookie_count`). `yt-dlp --cookies-from-browser firefox --list-impersonate-targets` loads cookies without network access; `test_cookies` uses this.

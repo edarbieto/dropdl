@@ -119,11 +119,11 @@ fn extension(format: AudioFormat) -> &'static str {
 }
 
 /// Looks up the album of a link and the tracks to download.
-fn lookup(link: &Link, log: &impl Fn(String)) -> Result<(Album, Vec<usize>), String> {
+fn lookup(link: &Link, cancel: &AtomicBool, log: &impl Fn(String)) -> Result<(Album, Vec<usize>), String> {
     let mut yt = ytm::Client::new();
     let ids = music::album_ids(&mut yt, link)?;
     let id = ids.first().ok_or("YouTube Music: no album found")?;
-    let album = music::album(&mut yt, id, log)?;
+    let album = music::album(&mut yt, id, cancel, log)?;
     let selected = select(&album, link).ok_or("YouTube Music: the song is not in its album's track list")?;
     Ok((album, selected))
 }
@@ -145,7 +145,7 @@ pub fn run(
     }
     on_event(Event::Processing("Looking up album".into()));
     let lines = RefCell::new(Vec::new());
-    let found = lookup(&link, &|line| lines.borrow_mut().push(line));
+    let found = lookup(&link, cancel, &|line| lines.borrow_mut().push(line));
     for line in lines.take() {
         on_event(Event::Log(line));
     }
@@ -312,7 +312,7 @@ pub fn run_rebuild(
         }
         on_event(Event::Processing(format!("Looking up album {} of {}", n + 1, albums.len())));
         let lines = RefCell::new(Vec::new());
-        let album = music::album(&mut yt, id, &|line| lines.borrow_mut().push(line));
+        let album = music::album(&mut yt, id, cancel, &|line| lines.borrow_mut().push(line));
         for line in lines.take() {
             on_event(Event::Log(line));
         }
@@ -496,8 +496,8 @@ fn pinned<'a>(
 
 /// The YouTube Music album of a pasted MusicBrainz release, found by its
 /// title and artist.
-fn youtube_album(yt: &mut ytm::Client, release: &musicbrainz::Pasted) -> Result<Link, String> {
-    let (title, artists) = musicbrainz::named(release)?;
+fn youtube_album(yt: &mut ytm::Client, release: &musicbrainz::Pasted, cancel: &AtomicBool) -> Result<Link, String> {
+    let (title, artists) = musicbrainz::named(release, cancel)?;
     let query = format!("{} {title}", artists.first().map_or("", String::as_str));
     let page = yt.search(&query, ytm::Kind::Album)?;
     let hit = pick_album(&page.hits, &title, &artists).ok_or_else(|| format!("YouTube Music: no album \"{title}\" found"))?;
@@ -566,7 +566,7 @@ pub fn run_refresh(
             let older: Vec<&PathBuf> = all.iter().copied().filter(|p| tags::read_own(p).0.is_none()).collect();
             if !older.is_empty() {
                 on_event(Event::Processing("Finding the pasted release on YouTube Music".into()));
-                match youtube_album(&mut yt, release) {
+                match youtube_album(&mut yt, release, cancel) {
                     Ok(album) => found = pinned(&mut yt, &older, &album, &mut failed, &mut on_event)?,
                     Err(e) => {
                         on_event(Event::Log(e));
@@ -627,9 +627,11 @@ pub fn run_refresh(
         }
         on_event(Event::Processing(format!("Looking up album {} of {}", n + 1, albums.len())));
         let lines = RefCell::new(Vec::new());
+        let log = |line| lines.borrow_mut().push(line);
+        let olds: Vec<tags::Old> = indexes.iter().map(|&i| tags::read_old(found[i].0)).collect();
         let album = match &link {
-            Some(Pasted::MusicBrainz(release)) => music::album_with(&mut yt, id, release).map(|album| (album, false)),
-            _ => music::album_checked(&mut yt, id, &|line| lines.borrow_mut().push(line)),
+            Some(Pasted::MusicBrainz(release)) => music::album_with(&mut yt, id, release, cancel, &log),
+            _ => music::album_checked(&mut yt, id, stored_release(&olds), cancel, &log),
         };
         for line in lines.take() {
             on_event(Event::Log(line));
@@ -654,7 +656,7 @@ pub fn run_refresh(
         };
         let dir = root.join(album_dir(&album));
         let (mut cover, mut in_dir) = (None, false);
-        for &i in indexes {
+        for (&i, old) in indexes.iter().zip(&olds) {
             if cancel.load(Ordering::Relaxed) {
                 return Err("cancelled".into());
             }
@@ -667,14 +669,13 @@ pub fn run_refresh(
                 continue;
             };
             on_event(Event::Progress { frac: None, item: Some((done as u32, found.len() as u32)), title: track.title.clone() });
-            let old = tags::read_old(path);
-            if album.mb.is_none() && old.musicbrainz {
+            if album.mb.is_none() && old.musicbrainz.is_some() {
                 on_event(Event::Log(format!("no MusicBrainz match now, kept as it is: {}", path.display())));
                 on_event(Event::Outcome((*path).clone(), Outcome::NoMatch));
                 on_event(Event::Skipped((*path).clone()));
                 continue;
             }
-            let result = tag(path, &album, track, format.as_deref(), req.synced_lyrics, &mut cover, Some(&old), &mut on_event)
+            let result = tag(path, &album, track, format.as_deref(), req.synced_lyrics, &mut cover, Some(old), &mut on_event)
                 .and_then(|()| move_to_layout(root, path, &dir, &album, track, &mut on_event));
             match result {
                 Ok(now) => {
@@ -702,6 +703,14 @@ pub fn run_refresh(
         0 => Ok(()),
         n => Err(format!("{n} of {total} files failed (see Log)")),
     }
+}
+
+/// The MusicBrainz release an album's files were tagged from, when those
+/// that have one agree on it.
+fn stored_release(olds: &[tags::Old]) -> Option<&str> {
+    let mut ids = olds.iter().filter_map(|o| o.musicbrainz.as_deref());
+    let first = ids.next()?;
+    ids.all(|id| id == first).then_some(first)
 }
 
 fn ext_of(path: &Path) -> String {
@@ -912,7 +921,7 @@ fn run_playlist(
         }
         on_event(Event::Processing(format!("Looking up album {} of {}", n + 1, albums.len())));
         let lines = RefCell::new(Vec::new());
-        let album = music::album(&mut yt, id, &|line| lines.borrow_mut().push(line));
+        let album = music::album(&mut yt, id, cancel, &|line| lines.borrow_mut().push(line));
         for line in lines.take() {
             on_event(Event::Log(line));
         }
@@ -1245,6 +1254,15 @@ mod tests {
     }
 
     #[test]
+    fn stored_releases() {
+        let old = |id: Option<&str>| tags::Old { musicbrainz: id.map(str::to_string), ..Default::default() };
+        assert_eq!(stored_release(&[old(Some("a")), old(None), old(Some("a"))]), Some("a"));
+        assert_eq!(stored_release(&[old(Some("a")), old(Some("b"))]), None, "files from two releases search again");
+        assert_eq!(stored_release(&[old(None), old(None)]), None);
+        assert_eq!(stored_release(&[]), None);
+    }
+
+    #[test]
     fn refresh_keeps_what_the_lookup_lacks() {
         let mut album = fixture_album("ram");
         album.genre = None;
@@ -1252,7 +1270,7 @@ mod tests {
             genres: vec!["Disco".into()],
             lyrics: Some("[00:01.00] La\n[00:02.00] Lo".into()),
             cover: Some(vec![1, 2]),
-            musicbrainz: false,
+            musicbrainz: None,
         };
         let (a, lyrics, cover) = keep_old(&album, None, None, &old, true);
         assert_eq!((a.genre.as_deref(), lyrics.as_deref(), cover), (Some("Disco"), old.lyrics.as_deref(), Some(&[1u8, 2][..])));
@@ -1491,6 +1509,33 @@ mod e2e {
         assert!(lofty::read_from_path(&files[0]).unwrap().primary_tag().is_some());
     }
 
+    /// Refreshes the library in `DROPDL_TEST_REFRESH_DIR` and prints how many
+    /// songs got each outcome, and how long it took. Its files are rewritten:
+    /// use a copy (on macOS `cp -Rc` clones a library without using space).
+    #[test]
+    #[ignore]
+    fn refresh_folder() {
+        let dir = std::env::var_os("DROPDL_TEST_REFRESH_DIR").expect("set DROPDL_TEST_REFRESH_DIR to a copy of a library");
+        let tools = crate::job::e2e::install_tools();
+        let req = Request {
+            url: String::new(),
+            mode: Mode::Audio,
+            audio_format: AudioFormat::M4a,
+            out_dir: dir.into(),
+            browser: None,
+            template: None,
+            synced_lyrics: true,
+        };
+        let start = std::time::Instant::now();
+        let mut tally = std::collections::BTreeMap::new();
+        let result = run_refresh(&req, &tools, None, None, &AtomicBool::new(false), |e| match e {
+            Event::Outcome(_, outcome) => *tally.entry(format!("{outcome:?}")).or_insert(0) += 1,
+            Event::Log(line) => println!("{line}"),
+            _ => {}
+        });
+        println!("{result:?} in {} s: {tally:?}", start.elapsed().as_secs());
+    }
+
     /// A download turned into an older dropdl file (no DROPDL_ID, genre,
     /// lyrics or cover, in another folder) gets all of it back, in its folder.
     #[test]
@@ -1546,7 +1591,7 @@ mod e2e {
         assert!(!old_dir.exists());
         assert_eq!(tags::read_own(&path), (Some("zKSsP2084nU".into()), Some("140".into())));
         let now = tags::read_old(&path);
-        assert!(!now.genres.is_empty() && now.cover.is_some() && now.musicbrainz, "{now:?}");
+        assert!(!now.genres.is_empty() && now.cover.is_some() && now.musicbrainz.is_some(), "{now:?}");
         let lyrics = now.lyrics.expect("lyrics");
         assert!(!lyrics.contains("[00:"), "synced lyrics are off");
         // The loudness stays through the new tags; the album is now this one song.
@@ -1577,7 +1622,7 @@ mod e2e {
         let group = "https://musicbrainz.org/release-group/aa997ea0-2936-40bd-884d-3af8a0e064dc";
         assert_eq!(pasted(group), std::slice::from_ref(&path));
         assert_eq!(tags::read_own(&path).0.as_deref(), Some("zKSsP2084nU"));
-        assert!(tags::read_old(&path).musicbrainz);
+        assert!(tags::read_old(&path).musicbrainz.is_some());
         println!("OK {}", path.display());
     }
 

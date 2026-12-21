@@ -1,5 +1,11 @@
 # Changelog
 
+## Unreleased
+
+- **Fewer "MusicBrainz was busy":** when MusicBrainz is overloaded it turns most requests away for a few seconds at a time. dropdl now keeps trying for up to a minute and a half per request, at the pace MusicBrainz asks for, instead of giving up after a few seconds, so a refresh or a download gets its MusicBrainz data far more often. **Cancel** still stops at once.
+- **Refresh metadata** reuses the MusicBrainz release a song was already tagged from instead of searching again: fewer requests, so fewer chances to find MusicBrainz busy, and an edition picked with a pasted link stays picked.
+- A refresh with a pasted MusicBrainz link while MusicBrainz is busy keeps the songs as "MusicBrainz was busy" instead of failing them.
+
 ## 0.7.0 (2026-12-21)
 
 - **Clearer errors:** common failures get a short explanation instead of yt-dlp's message: a login is needed (with a button to connect Firefox), private, not available in your country, the site is limiting requests, removed, unsupported link, or no network. yt-dlp's message is still in the Log. Albums and playlists say why their tracks failed.
