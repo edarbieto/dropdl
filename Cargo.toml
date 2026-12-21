@@ -1,6 +1,6 @@
 [package]
 name = "dropdl"
-version = "0.5.1"
+version = "0.7.0"
 edition = "2024"
 description = "Minimal GUI to download video/audio from a pasted link, powered by yt-dlp"
 repository = "https://github.com/edarbieto/dropdl"
