@@ -1,6 +1,8 @@
 //! Music library metadata: album data from YouTube Music, refined with
 //! MusicBrainz when a release matches. Rules in docs/music-library.md.
 
+use std::sync::atomic::AtomicBool;
+
 use crate::{musicbrainz, ytm};
 
 #[derive(Clone, Copy, PartialEq, Eq, Debug)]
@@ -188,23 +190,67 @@ fn fold_accent(c: char) -> char {
 
 /// Fetches an album and refines it with MusicBrainz. MusicBrainz problems
 /// are logged and never fail the album.
-pub fn album(yt: &mut ytm::Client, browse_id: &str, log: &impl Fn(String)) -> Result<Album, String> {
-    album_checked(yt, browse_id, log).map(|(album, _)| album)
+pub fn album(yt: &mut ytm::Client, browse_id: &str, cancel: &AtomicBool, log: &impl Fn(String)) -> Result<Album, String> {
+    album_checked(yt, browse_id, None, cancel, log).map(|(album, _)| album)
 }
 
-/// An album with the MusicBrainz release the user pasted instead of a search.
-pub fn album_with(yt: &mut ytm::Client, browse_id: &str, release: &musicbrainz::Pasted) -> Result<Album, String> {
+/// An album with the MusicBrainz release the user pasted instead of a
+/// search, also saying whether MusicBrainz was busy, like [`album_checked`].
+pub fn album_with(
+    yt: &mut ytm::Client,
+    browse_id: &str,
+    release: &musicbrainz::Pasted,
+    cancel: &AtomicBool,
+    log: &impl Fn(String),
+) -> Result<(Album, bool), String> {
     let mut album = yt.album(browse_id)?;
-    let release = musicbrainz::chosen(&album, release)?;
-    musicbrainz::apply(&mut album, &release);
-    Ok(album)
+    musicbrainz::take_retries();
+    let chosen = musicbrainz::chosen(&album, release, cancel);
+    log_retries(&album, log);
+    match chosen {
+        Ok(release) => {
+            musicbrainz::apply(&mut album, &release);
+            Ok((album, false))
+        }
+        Err(e) if musicbrainz::is_busy(&e) => {
+            log(e);
+            Ok((album, true))
+        }
+        Err(e) => Err(e),
+    }
 }
 
 /// `album`, also saying whether MusicBrainz failed (an error such as a 503,
 /// not "no match"): a metadata refresh then keeps the files as they are.
-pub fn album_checked(yt: &mut ytm::Client, browse_id: &str, log: &impl Fn(String)) -> Result<(Album, bool), String> {
+/// `known` is the release the files were tagged from, looked up instead of
+/// searching while it still fits.
+pub fn album_checked(
+    yt: &mut ytm::Client,
+    browse_id: &str,
+    known: Option<&str>,
+    cancel: &AtomicBool,
+    log: &impl Fn(String),
+) -> Result<(Album, bool), String> {
     let mut album = yt.album(browse_id)?;
-    let failed = match musicbrainz::find(&album) {
+    musicbrainz::take_retries();
+    let found = match known.map(|id| musicbrainz::known(&album, id, cancel)) {
+        Some(Ok(Some(release))) => {
+            log(format!("MusicBrainz: \"{}\" from the release in its tags", album.title));
+            Ok(Some(release))
+        }
+        Some(Ok(None)) => {
+            log(format!("MusicBrainz: the release \"{}\" was tagged from has another track count now, searching", album.title));
+            musicbrainz::find(&album, cancel)
+        }
+        Some(Err(e)) if !musicbrainz::is_busy(&e) => {
+            log(format!("{e}, searching for \"{}\"", album.title));
+            musicbrainz::find(&album, cancel)
+        }
+        Some(Err(e)) => Err(e),
+        None => musicbrainz::find(&album, cancel),
+    };
+    log_retries(&album, log);
+    let failed = match found {
         Ok(Some(release)) => {
             musicbrainz::apply(&mut album, &release);
             false
@@ -219,6 +265,14 @@ pub fn album_checked(yt: &mut ytm::Client, browse_id: &str, log: &impl Fn(String
         }
     };
     Ok((album, failed))
+}
+
+/// Says in the Log how many requests for `album` MusicBrainz turned away first.
+fn log_retries(album: &Album, log: &impl Fn(String)) {
+    match musicbrainz::take_retries() {
+        0 => {}
+        n => log(format!("MusicBrainz was busy: \"{}\" took {n} more {}", album.title, if n == 1 { "try" } else { "tries" })),
+    }
 }
 
 /// The albums a link stands for, as browse ids: one for a song or an album,
@@ -331,7 +385,7 @@ mod tests {
         let links = urls.split_whitespace().map(|url| classify(url).expect("not a YouTube Music link"));
         let ids: Vec<String> = links.flat_map(|link| album_ids(&mut yt, &link).unwrap()).collect();
         for id in ids {
-            let a = album(&mut yt, &id, &log).unwrap();
+            let a = album(&mut yt, &id, &AtomicBool::new(false), &log).unwrap();
             let year = a.date.as_deref().map_or("?", |d| &d[..d.len().min(4)]);
             let mb = a.mb.as_ref().map_or("no match", |m| m.release.as_str());
             println!("\n{}/{} ({year})   [{:?}, {} disc(s), MusicBrainz: {mb}]", a.artists.join(", "), a.title, a.kind, a.discs);
@@ -353,11 +407,11 @@ mod tests {
         let song = classify("https://music.youtube.com/watch?v=zKSsP2084nU").unwrap();
         let ids = album_ids(&mut yt, &song).unwrap();
         assert_eq!(ids, ["MPREb_K8qWMWVqXGi"]);
-        let ram = album(&mut yt, &ids[0], &log).unwrap();
+        let ram = album(&mut yt, &ids[0], &AtomicBool::new(false), &log).unwrap();
         assert_eq!((ram.tracks.len(), ram.discs), (13, 1));
         assert!(ram.mb.is_some());
         assert_eq!(ram.tracks[0].video_id.as_deref(), Some("zKSsP2084nU"));
-        let deftones = album(&mut yt, "MPREb_scSiStRYbYZ", &log).unwrap();
+        let deftones = album(&mut yt, "MPREb_scSiStRYbYZ", &AtomicBool::new(false), &log).unwrap();
         assert_eq!((deftones.tracks.len(), deftones.discs), (78, 7));
         // More than one discography page (100 releases each).
         let dylan = album_ids(&mut yt, &Link::Artist("UCBqkojCXby4zGkWX86FEY7Q".into())).unwrap();
