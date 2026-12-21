@@ -123,9 +123,9 @@ Published on [GitHub Releases](https://github.com/edarbieto/dropdl/releases/tag/
 - [ ] The open Linux checks above (CI binary on Ubuntu 22.04, Wayland, Snap and Flatpak Firefox)
 - [ ] Other Chromium browsers (Edge, Brave, Vivaldi): only once tested
 
-## v0.6: history and library care
+## v0.6: history and library care (released in v0.7.0, 2026-12-21)
 
-Agreed December 2026, one branch each, in this order.
+Agreed December 2026, one branch each, in this order. Released together with v0.7 as [v0.7.0](https://github.com/edarbieto/dropdl/releases/tag/v0.7.0).
 
 - [x] Clearer error messages for common failures (login required, private, geo-blocked, rate-limited, unavailable, unsupported, network), with a button to connect Firefox; albums and playlists show the last track's error
 - [x] "Retry" button on failed and cancelled items
@@ -133,9 +133,9 @@ Agreed December 2026, one branch each, in this order.
 - [x] Choose the music library folder (default stays `Music/dropdl`; changing it doesn't move files)
 - [x] Refresh metadata checks first: read the library's tags offline, show what's missing (title, artist, album artist, album, track number, year, genre, cover, lyrics), then **Refresh incomplete** (default) or **Refresh all**. Every check starts from scratch, so songs a refresh couldn't complete are offered again
 
-## v0.7: see what's missing in the tags, fill it in, and more tags
+## v0.7: see what's missing in the tags, fill it in, and more tags (v0.7.0, 2026-12-21)
 
-Agreed December 2026, one branch each, in this order.
+Agreed December 2026, one branch each, in this order. Released as [v0.7.0](https://github.com/edarbieto/dropdl/releases/tag/v0.7.0), with v0.6.
 
 - [x] The check lists the incomplete songs by album, a count filters the list, and after a refresh the library is checked again with the reason each song is still incomplete
 - [x] Paste a link for an album the search misses: a YouTube Music album or song (older files whose YouTube Music version has another length), or a MusicBrainz release or release group (another edition)
