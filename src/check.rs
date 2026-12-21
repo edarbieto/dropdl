@@ -70,6 +70,7 @@ impl Outcome {
             Outcome::Refreshed => match missing {
                 [Field::Lyrics] => "no lyrics found",
                 [Field::Genre] => "MusicBrainz has no genre",
+                [Field::ReplayGain] => "loudness not measured, see Log",
                 _ => "the sources don't have it",
             },
         }

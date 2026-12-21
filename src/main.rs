@@ -10,6 +10,7 @@ mod musicbrainz;
 mod paths;
 mod preview;
 mod rebuild;
+mod replaygain;
 mod search;
 mod tags;
 mod tools;
@@ -926,7 +927,7 @@ impl App {
                 ctx.request_repaint();
             };
             let result = if refresh {
-                library::run_refresh(&req, only.as_deref().map(Vec::as_slice), link.as_deref(), &cancel, send)
+                library::run_refresh(&req, &tools, only.as_deref().map(Vec::as_slice), link.as_deref(), &cancel, send)
             } else if let Some(items) = items {
                 library::run_rebuild(&req, &tools, &pid, &cancel, &items, send)
             } else if in_library {

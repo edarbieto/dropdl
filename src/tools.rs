@@ -147,6 +147,11 @@ fn sources(os: &str, arch: &str) -> Vec<Source> {
     }
 }
 
+/// ffmpeg's file name in the folder of `job::Tools::ffmpeg`.
+pub fn ffmpeg_name() -> &'static str {
+    if cfg!(windows) { "ffmpeg.exe" } else { "ffmpeg" }
+}
+
 /// A `Command` that never flashes a console window on Windows.
 pub fn command(program: impl AsRef<std::ffi::OsStr>) -> Command {
     #[allow(unused_mut)]
