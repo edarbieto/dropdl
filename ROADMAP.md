@@ -144,6 +144,15 @@ Agreed December 2026, one branch each, in this order. Released as [v0.7.0](https
 
 Decided December 2026: no tag editor for now. Pasted links fixed every album the search missed; the idea stays in Next.
 
+## v0.7.1: fewer "MusicBrainz was busy" (2026-12-21)
+
+Released as [v0.7.1](https://github.com/edarbieto/dropdl/releases/tag/v0.7.1). Spike and results in [docs/music-library.md](docs/music-library.md#spike-results).
+
+- [x] Keep trying for up to 90 s while MusicBrainz is busy (its global limit refuses most requests at busy times), at the pace Retry-After asks; Cancel stops the wait
+- [x] Refresh looks up the release ID already in the tags instead of searching; a busy MusicBrainz with a pasted link keeps the songs as busy
+- [x] The Log says how many tries MusicBrainz took and when the release came from the tags
+- [ ] Audit the matches of a real library (right edition, titles, lengths), then decide what the matching or the check needs
+
 ## Next
 
 - [ ] Edit missing tags by hand from the check panel (album artist, album, year, genre, cover; title, artist, track number, lyrics), with hand-edited values kept by a later refresh
