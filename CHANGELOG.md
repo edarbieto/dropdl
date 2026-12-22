@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- **More albums match MusicBrainz:** an album whose titles differ a little ("Pt. 1" and "Pt. I", "Languis" and "Los Languis", "(Remasterizado 2007)") or with one song a few seconds longer is now recognized, and so are albums whose MusicBrainz title has a symbol or another spelling ("Three Dollar Bill, Y'all $", "No. 4", "Galore - The Singles"). Clean and edited editions are still told apart by their lengths. In a library of 74 albums, the 7 that had no match all match now.
+- **Better edition choice:** dropdl compares every edition of an album, not just the first three, and prefers official releases (not withdrawn ones), then the digital edition, then the one whose lengths are closest. Albums already tagged keep their edition on a refresh.
+
 ## 0.7.1 (2026-12-21)
 
 - **Fewer "MusicBrainz was busy":** when MusicBrainz is overloaded it turns most requests away for a few seconds at a time. dropdl now keeps trying for up to a minute and a half per request, at the pace MusicBrainz asks for, instead of giving up after a few seconds, so a refresh or a download gets its MusicBrainz data far more often. **Cancel** still stops at once.

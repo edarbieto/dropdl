@@ -1,0 +1,4643 @@
+{
+ "release-count": 13,
+ "release-offset": 0,
+ "releases": [
+  {
+   "id": "1bdd9bf6-9334-38ab-a1d9-8110d13ff713",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Official",
+   "date": "1997-07-01",
+   "country": "US",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "INTD-90124",
+     "label": {
+      "name": "Flip Records"
+     }
+    },
+    {
+     "catalog-number": "INTD-90124",
+     "label": {
+      "name": "Interscope Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 47973,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232666,
+       "recording": {
+        "id": "36f12a2c-4f50-420c-8339-2172ca1a7b17"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 307960,
+       "recording": {
+        "id": "3c28deb0-1d70-452d-b2d5-73460c8960f8"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324506,
+       "recording": {
+        "id": "edb85df0-5167-429d-bc3f-87a3b868d292"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267666,
+       "recording": {
+        "id": "1a143167-d40b-4e07-8e57-5e6fda83fe0c"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212866,
+       "recording": {
+        "id": "abf08c25-61e5-4fed-b104-3d56e21d0d94"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374893,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243240,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232333,
+       "recording": {
+        "id": "12d3bbb8-07ad-4363-8ffd-46642d23a9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183866,
+       "recording": {
+        "id": "7fb5a451-604c-43a1-a39e-ad8704af861e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143293,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech",
+       "length": 131173,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 986134,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "2b224ca0-81a7-4f08-b350-452acdb35be6",
+   "title": "Three Dollar Bill, Y’all $",
+   "status": "Official",
+   "date": "2018-07-26",
+   "country": "XW",
+   "disambiguation": "clean, edited",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": null,
+     "label": {
+      "name": "Interscope Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "Digital Media",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 48093,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution (edited)",
+       "length": 226106,
+       "recording": {
+        "id": "843c4e01-9209-4424-beb1-ff4b8716cf1d"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit (edited)",
+       "length": 287733,
+       "recording": {
+        "id": "0ed81e17-47ef-4668-b41d-827724f6bf3f"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck (edited)",
+       "length": 311093,
+       "recording": {
+        "id": "a174b330-a051-4266-b8d7-a232d504c1aa"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me (edited)",
+       "length": 220666,
+       "recording": {
+        "id": "d9b730b5-d433-45d3-be9a-d0c1525146cb"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour (edited)",
+       "length": 217400,
+       "recording": {
+        "id": "db1f1f4f-15f8-4a79-afb8-437ed72523e3"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374906,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243293,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith (edited)",
+       "length": 232440,
+       "recording": {
+        "id": "1e5a8f80-cd51-4ea3-96f3-fc918177b108"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stink Finger (edited)",
+       "length": 183666,
+       "recording": {
+        "id": "cd6b3e80-edaf-4dd5-95f0-19ca837ae989"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143400,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech (demo version)",
+       "length": 132093,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything (edited)",
+       "length": 987000,
+       "recording": {
+        "id": "b35eb6bb-4a88-45bb-bdbf-cafb939525f2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3c373a20-fda4-4780-82d7-4fb2132e4ed1",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Official",
+   "date": "1997",
+   "country": "CA",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "CINTD 90124",
+     "label": {
+      "name": "Interscope Records"
+     }
+    },
+    {
+     "catalog-number": null,
+     "label": {
+      "name": "Flip Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 47973,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232666,
+       "recording": {
+        "id": "36f12a2c-4f50-420c-8339-2172ca1a7b17"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 307960,
+       "recording": {
+        "id": "3c28deb0-1d70-452d-b2d5-73460c8960f8"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324000,
+       "recording": {
+        "id": "edb85df0-5167-429d-bc3f-87a3b868d292"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267666,
+       "recording": {
+        "id": "1a143167-d40b-4e07-8e57-5e6fda83fe0c"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212866,
+       "recording": {
+        "id": "abf08c25-61e5-4fed-b104-3d56e21d0d94"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374893,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243240,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232333,
+       "recording": {
+        "id": "12d3bbb8-07ad-4363-8ffd-46642d23a9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183866,
+       "recording": {
+        "id": "7fb5a451-604c-43a1-a39e-ad8704af861e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143293,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech",
+       "length": 131173,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 987000,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "55876c36-df68-40ce-9c22-17e56d03115f",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Official",
+   "date": "1997-06-24",
+   "country": "DE",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "490 124-2",
+     "label": {
+      "name": "Flip Records"
+     }
+    },
+    {
+     "catalog-number": "IND 90124",
+     "label": {
+      "name": "Interscope Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 47973,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232666,
+       "recording": {
+        "id": "36f12a2c-4f50-420c-8339-2172ca1a7b17"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 307960,
+       "recording": {
+        "id": "3c28deb0-1d70-452d-b2d5-73460c8960f8"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324506,
+       "recording": {
+        "id": "edb85df0-5167-429d-bc3f-87a3b868d292"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267666,
+       "recording": {
+        "id": "1a143167-d40b-4e07-8e57-5e6fda83fe0c"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212866,
+       "recording": {
+        "id": "abf08c25-61e5-4fed-b104-3d56e21d0d94"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374893,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243240,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232333,
+       "recording": {
+        "id": "12d3bbb8-07ad-4363-8ffd-46642d23a9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183866,
+       "recording": {
+        "id": "7fb5a451-604c-43a1-a39e-ad8704af861e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143293,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech (demo version)",
+       "length": 131173,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 986134,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "6461fdbd-97c9-4f97-afda-131c5dd3e050",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Official",
+   "date": "1997",
+   "country": "US",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "INSLP-90124",
+     "label": {
+      "name": "Flip"
+     }
+    },
+    {
+     "catalog-number": "INSLP-90124",
+     "label": {
+      "name": "Interscope Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "12\" Vinyl",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 48000,
+       "recording": {
+        "id": "405e6511-61b4-460a-b973-8e4789cd4102"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232000,
+       "recording": {
+        "id": "b868fa00-ea9d-4c5c-b9e2-236c07aacb4b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 308000,
+       "recording": {
+        "id": "65d94745-2c7d-4a73-a61d-b6820d1e4cd3"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324000,
+       "recording": {
+        "id": "879b79cc-ef81-4fbc-8817-56175e710b4f"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267000,
+       "recording": {
+        "id": "cba57ca6-5694-4574-9f5f-a37141c62f9d"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212000,
+       "recording": {
+        "id": "9854a613-f30b-4e4e-8ca2-906d1ac1b06e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374000,
+       "recording": {
+        "id": "9c63313f-dd71-4a4d-9103-92a8222105ac"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243000,
+       "recording": {
+        "id": "2c82a038-b414-4041-835e-3d353787cd11"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232000,
+       "recording": {
+        "id": "ff73b22f-7191-4b11-8711-bc98ad7ed3fb"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183000,
+       "recording": {
+        "id": "a2345993-25b1-46c5-b2c7-333c60aef309"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143000,
+       "recording": {
+        "id": "cd1d7113-e56e-4a98-bc34-b16eb97356e2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech (Demo Version)",
+       "length": 131000,
+       "recording": {
+        "id": "51af1a7a-3740-4d18-84bc-b03fbac954db"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 986000,
+       "recording": {
+        "id": "a597806b-4388-4e06-b341-2f08dbb4996a"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "8d23dfb8-fe05-47ca-8994-0e0085870702",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Official",
+   "date": "1997",
+   "country": "KR",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "INTD-90124",
+     "label": {
+      "name": "Interscope Records"
+     }
+    },
+    {
+     "catalog-number": "UNIMD-4537",
+     "label": {
+      "name": "Flip Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 47973,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232666,
+       "recording": {
+        "id": "36f12a2c-4f50-420c-8339-2172ca1a7b17"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 307960,
+       "recording": {
+        "id": "3c28deb0-1d70-452d-b2d5-73460c8960f8"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324506,
+       "recording": {
+        "id": "edb85df0-5167-429d-bc3f-87a3b868d292"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267666,
+       "recording": {
+        "id": "1a143167-d40b-4e07-8e57-5e6fda83fe0c"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212866,
+       "recording": {
+        "id": "abf08c25-61e5-4fed-b104-3d56e21d0d94"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374893,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243240,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232333,
+       "recording": {
+        "id": "12d3bbb8-07ad-4363-8ffd-46642d23a9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183866,
+       "recording": {
+        "id": "7fb5a451-604c-43a1-a39e-ad8704af861e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143293,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech",
+       "length": 131173,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 986134,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a0a50b7a-f2e4-44e2-9aaa-61e890a001a0",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Official",
+   "date": "1997",
+   "country": "CA",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "INTSD-90124",
+     "label": {
+      "name": "Interscope Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 47973,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232666,
+       "recording": {
+        "id": "36f12a2c-4f50-420c-8339-2172ca1a7b17"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 307960,
+       "recording": {
+        "id": "3c28deb0-1d70-452d-b2d5-73460c8960f8"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324000,
+       "recording": {
+        "id": "edb85df0-5167-429d-bc3f-87a3b868d292"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267666,
+       "recording": {
+        "id": "1a143167-d40b-4e07-8e57-5e6fda83fe0c"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212866,
+       "recording": {
+        "id": "abf08c25-61e5-4fed-b104-3d56e21d0d94"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374893,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243240,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232333,
+       "recording": {
+        "id": "12d3bbb8-07ad-4363-8ffd-46642d23a9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183866,
+       "recording": {
+        "id": "7fb5a451-604c-43a1-a39e-ad8704af861e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143293,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech",
+       "length": 131173,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 987000,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a1c77276-8ca7-47d0-9b60-b11447bc2357",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Official",
+   "date": "1997",
+   "country": "MX",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "90124-2",
+     "label": {
+      "name": "Flip Records"
+     }
+    },
+    {
+     "catalog-number": "90124-2 (24)",
+     "label": {
+      "name": "Interscope Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 47760,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232640,
+       "recording": {
+        "id": "36f12a2c-4f50-420c-8339-2172ca1a7b17"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 308160,
+       "recording": {
+        "id": "3c28deb0-1d70-452d-b2d5-73460c8960f8"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324306,
+       "recording": {
+        "id": "edb85df0-5167-429d-bc3f-87a3b868d292"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267626,
+       "recording": {
+        "id": "1a143167-d40b-4e07-8e57-5e6fda83fe0c"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212800,
+       "recording": {
+        "id": "abf08c25-61e5-4fed-b104-3d56e21d0d94"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374973,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243266,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232400,
+       "recording": {
+        "id": "12d3bbb8-07ad-4363-8ffd-46642d23a9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183693,
+       "recording": {
+        "id": "7fb5a451-604c-43a1-a39e-ad8704af861e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143400,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech",
+       "length": 131640,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 986826,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "a67276ea-d10e-4f87-bc72-919ebe287e8e",
+   "title": "Three Dollar Bill, Y’all",
+   "status": "Official",
+   "date": "",
+   "country": "XW",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": null,
+     "label": {
+      "name": "Interscope Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "Digital Media",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 48467,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232533,
+       "recording": {
+        "id": "36f12a2c-4f50-420c-8339-2172ca1a7b17"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 308093,
+       "recording": {
+        "id": "3c28deb0-1d70-452d-b2d5-73460c8960f8"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324640,
+       "recording": {
+        "id": "edb85df0-5167-429d-bc3f-87a3b868d292"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267467,
+       "recording": {
+        "id": "1a143167-d40b-4e07-8e57-5e6fda83fe0c"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212867,
+       "recording": {
+        "id": "abf08c25-61e5-4fed-b104-3d56e21d0d94"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374867,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243267,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 146480,
+       "recording": {
+        "id": "97e9bc82-4953-42f1-8fd5-b2cea5a6103d"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stink Finger",
+       "length": 183560,
+       "recording": {
+        "id": "7fb5a451-604c-43a1-a39e-ad8704af861e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143333,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech (demo version)",
+       "length": 131400,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 986573,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "af2fe196-8e85-4ad7-a87e-7963abe7f9e9",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Official",
+   "date": "1997-08-21",
+   "country": "JP",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "MVCT-24009",
+     "label": {
+      "name": "MCA Victor, Inc."
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 47973,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232666,
+       "recording": {
+        "id": "36f12a2c-4f50-420c-8339-2172ca1a7b17"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 307960,
+       "recording": {
+        "id": "3c28deb0-1d70-452d-b2d5-73460c8960f8"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324506,
+       "recording": {
+        "id": "edb85df0-5167-429d-bc3f-87a3b868d292"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267666,
+       "recording": {
+        "id": "1a143167-d40b-4e07-8e57-5e6fda83fe0c"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212866,
+       "recording": {
+        "id": "abf08c25-61e5-4fed-b104-3d56e21d0d94"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374893,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243240,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232333,
+       "recording": {
+        "id": "12d3bbb8-07ad-4363-8ffd-46642d23a9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183866,
+       "recording": {
+        "id": "7fb5a451-604c-43a1-a39e-ad8704af861e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143293,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech (demo version)",
+       "length": 131173,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 986134,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "b3234551-4116-4ce0-b079-5f180750c65f",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Promotion",
+   "date": "1997",
+   "country": "US",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "INT3P-6186",
+     "label": {
+      "name": "Flip Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 48160,
+       "recording": {
+        "id": "405e6511-61b4-460a-b973-8e4789cd4102"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232533,
+       "recording": {
+        "id": "b868fa00-ea9d-4c5c-b9e2-236c07aacb4b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 308066,
+       "recording": {
+        "id": "65d94745-2c7d-4a73-a61d-b6820d1e4cd3"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324400,
+       "recording": {
+        "id": "879b79cc-ef81-4fbc-8817-56175e710b4f"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267640,
+       "recording": {
+        "id": "cba57ca6-5694-4574-9f5f-a37141c62f9d"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212866,
+       "recording": {
+        "id": "9854a613-f30b-4e4e-8ca2-906d1ac1b06e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374933,
+       "recording": {
+        "id": "9c63313f-dd71-4a4d-9103-92a8222105ac"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243266,
+       "recording": {
+        "id": "2c82a038-b414-4041-835e-3d353787cd11"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232226,
+       "recording": {
+        "id": "1e5a8f80-cd51-4ea3-96f3-fc918177b108"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183906,
+       "recording": {
+        "id": "a2345993-25b1-46c5-b2c7-333c60aef309"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143293,
+       "recording": {
+        "id": "cd1d7113-e56e-4a98-bc34-b16eb97356e2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech (demo version)",
+       "length": 131200,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 986600,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bc77f919-3542-3bbd-b077-48e2a9f20b1c",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Official",
+   "date": "1997",
+   "country": "GB",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "IND 90124",
+     "label": {
+      "name": "Interscope Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 47973,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232666,
+       "recording": {
+        "id": "36f12a2c-4f50-420c-8339-2172ca1a7b17"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 307960,
+       "recording": {
+        "id": "3c28deb0-1d70-452d-b2d5-73460c8960f8"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324506,
+       "recording": {
+        "id": "edb85df0-5167-429d-bc3f-87a3b868d292"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267666,
+       "recording": {
+        "id": "1a143167-d40b-4e07-8e57-5e6fda83fe0c"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212866,
+       "recording": {
+        "id": "abf08c25-61e5-4fed-b104-3d56e21d0d94"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374893,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243240,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232333,
+       "recording": {
+        "id": "12d3bbb8-07ad-4363-8ffd-46642d23a9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183866,
+       "recording": {
+        "id": "7fb5a451-604c-43a1-a39e-ad8704af861e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143293,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech",
+       "length": 131173,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 986134,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "cbce1cf4-1bbd-4d8f-9994-55d2aee76d80",
+   "title": "Three Dollar Bill, Yall$",
+   "status": "Official",
+   "date": "1997-07-01",
+   "country": "US",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": "",
+     "artist": {
+      "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+      "sort-name": "Limp Bizkit",
+      "genres": [
+       {
+        "name": "alternative metal",
+        "count": 5
+       },
+       {
+        "name": "alternative rock",
+        "count": 3
+       },
+       {
+        "name": "hip hop",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 3
+       },
+       {
+        "name": "nu metal",
+        "count": 20
+       },
+       {
+        "name": "pop rock",
+        "count": 1
+       },
+       {
+        "name": "rap metal",
+        "count": 9
+       },
+       {
+        "name": "rap rock",
+        "count": 7
+       },
+       {
+        "name": "rapcore",
+        "count": 9
+       },
+       {
+        "name": "rock",
+        "count": 4
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a",
+    "first-release-date": "1997-06-24",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "alternative metal",
+      "count": 6
+     },
+     {
+      "name": "funk metal",
+      "count": 1
+     },
+     {
+      "name": "hard rock",
+      "count": 4
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "nu metal",
+      "count": 6
+     },
+     {
+      "name": "post-grunge",
+      "count": 1
+     },
+     {
+      "name": "post-hardcore",
+      "count": 1
+     },
+     {
+      "name": "post-rock",
+      "count": 1
+     },
+     {
+      "name": "psychedelic rock",
+      "count": 1
+     },
+     {
+      "name": "rap metal",
+      "count": 1
+     },
+     {
+      "name": "rap rock",
+      "count": 4
+     },
+     {
+      "name": "rock",
+      "count": 3
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "D121463",
+     "label": {
+      "name": "BMG Direct"
+     }
+    },
+    {
+     "catalog-number": "INTD-90124",
+     "label": {
+      "name": "Flip Records"
+     }
+    },
+    {
+     "catalog-number": "INTD-90124",
+     "label": {
+      "name": "Interscope Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 13,
+     "tracks": [
+      {
+       "title": "Intro",
+       "length": 47973,
+       "recording": {
+        "id": "64adeb36-0c97-4b50-a07d-cda731bd8f33"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Pollution",
+       "length": 232666,
+       "recording": {
+        "id": "36f12a2c-4f50-420c-8339-2172ca1a7b17"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Counterfeit",
+       "length": 307960,
+       "recording": {
+        "id": "3c28deb0-1d70-452d-b2d5-73460c8960f8"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stuck",
+       "length": 324000,
+       "recording": {
+        "id": "edb85df0-5167-429d-bc3f-87a3b868d292"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Nobody Loves Me",
+       "length": 267666,
+       "recording": {
+        "id": "1a143167-d40b-4e07-8e57-5e6fda83fe0c"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Sour",
+       "length": 212866,
+       "recording": {
+        "id": "abf08c25-61e5-4fed-b104-3d56e21d0d94"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stalemate",
+       "length": 374893,
+       "recording": {
+        "id": "8a245f5a-1cdf-4ea1-9ece-1d20e697fbb2"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Clunk",
+       "length": 243240,
+       "recording": {
+        "id": "00fc886f-cb85-45a2-b6d2-977aa0591f99"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Faith",
+       "length": 232333,
+       "recording": {
+        "id": "12d3bbb8-07ad-4363-8ffd-46642d23a9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Stinkfinger",
+       "length": 183866,
+       "recording": {
+        "id": "7fb5a451-604c-43a1-a39e-ad8704af861e"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Indigo Flow",
+       "length": 143293,
+       "recording": {
+        "id": "cbb5d3df-8e2c-416b-bb79-28d7a8b24de9"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Leech",
+       "length": 131173,
+       "recording": {
+        "id": "274fe0a9-cd33-486f-b051-35aaa036918b"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Everything",
+       "length": 989000,
+       "recording": {
+        "id": "b8985a08-3ea2-4f13-8118-8e7f0b212652"
+       },
+       "artist-credit": [
+        {
+         "name": "Limp Bizkit",
+         "joinphrase": "",
+         "artist": {
+          "id": "8f9d6bb2-dba4-4cca-9967-cc02b9f4820c",
+          "sort-name": "Limp Bizkit"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,2458 @@
+{
+ "release-count": 10,
+ "release-offset": 0,
+ "releases": [
+  {
+   "id": "321cd737-cb8a-42d1-bb07-09149698fd4d",
+   "title": "Still Life",
+   "status": "Official",
+   "date": "1999-10-18",
+   "country": "GB",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Opeth",
+     "joinphrase": "",
+     "artist": {
+      "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+      "sort-name": "Opeth",
+      "genres": [
+       {
+        "name": "acoustic rock",
+        "count": 3
+       },
+       {
+        "name": "art rock",
+        "count": 2
+       },
+       {
+        "name": "death metal",
+        "count": 8
+       },
+       {
+        "name": "melodic black metal",
+        "count": 1
+       },
+       {
+        "name": "melodic death metal",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 6
+       },
+       {
+        "name": "progressive metal",
+        "count": 25
+       },
+       {
+        "name": "progressive rock",
+        "count": 15
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "b2896060-c317-32d7-9224-d530ce503871",
+    "first-release-date": "1999-10-18",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "death metal",
+      "count": 6
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "progressive metal",
+      "count": 10
+     },
+     {
+      "name": "rock",
+      "count": 2
+     },
+     {
+      "name": "symphonic black metal",
+      "count": 1
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "CDVILE 78",
+     "label": {
+      "name": "Peaceville"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 7,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 686026,
+       "recording": {
+        "id": "c8b8ac92-78e0-47bf-964a-a2e7a42ba9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587800,
+       "recording": {
+        "id": "220b115a-4d7f-4851-8f47-3e8be89bdc42"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 300306,
+       "recording": {
+        "id": "73bede8f-b70f-4249-8356-a64bf1855a8f"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540320,
+       "recording": {
+        "id": "c4674a5d-0921-47db-b017-6cca57ca9632"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 478906,
+       "recording": {
+        "id": "5eed893d-bdd8-48f1-88f7-caf4d74017d2"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 553773,
+       "recording": {
+        "id": "fb9ae821-e59e-4a0e-ae14-5ae7727003d4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 602293,
+       "recording": {
+        "id": "bec80bac-e4eb-4467-8dc8-0e23443b65cc"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "3d624647-ffe6-48f8-98fe-7c147c477701",
+   "title": "Still Life",
+   "status": "Official",
+   "date": "2012",
+   "country": "MX",
+   "disambiguation": "reissue, remastered with DVD",
+   "artist-credit": [
+    {
+     "name": "Opeth",
+     "joinphrase": "",
+     "artist": {
+      "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+      "sort-name": "Opeth",
+      "genres": [
+       {
+        "name": "acoustic rock",
+        "count": 3
+       },
+       {
+        "name": "art rock",
+        "count": 2
+       },
+       {
+        "name": "death metal",
+        "count": 8
+       },
+       {
+        "name": "melodic black metal",
+        "count": 1
+       },
+       {
+        "name": "melodic death metal",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 6
+       },
+       {
+        "name": "progressive metal",
+        "count": 25
+       },
+       {
+        "name": "progressive rock",
+        "count": 15
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "b2896060-c317-32d7-9224-d530ce503871",
+    "first-release-date": "1999-10-18",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "death metal",
+      "count": 6
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "progressive metal",
+      "count": 10
+     },
+     {
+      "name": "rock",
+      "count": 2
+     },
+     {
+      "name": "symphonic black metal",
+      "count": 1
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "SR0751-2",
+     "label": {
+      "name": "Peaceville"
+     }
+    },
+    {
+     "catalog-number": "SR0751-2",
+     "label": {
+      "name": "Scarecrow Records"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 7,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 686026,
+       "recording": {
+        "id": "c8b8ac92-78e0-47bf-964a-a2e7a42ba9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587800,
+       "recording": {
+        "id": "220b115a-4d7f-4851-8f47-3e8be89bdc42"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 300306,
+       "recording": {
+        "id": "73bede8f-b70f-4249-8356-a64bf1855a8f"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540320,
+       "recording": {
+        "id": "c4674a5d-0921-47db-b017-6cca57ca9632"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 478906,
+       "recording": {
+        "id": "5eed893d-bdd8-48f1-88f7-caf4d74017d2"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 553773,
+       "recording": {
+        "id": "fb9ae821-e59e-4a0e-ae14-5ae7727003d4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 602293,
+       "recording": {
+        "id": "bec80bac-e4eb-4467-8dc8-0e23443b65cc"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "format": "DVD",
+     "track-count": 8,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 686000,
+       "recording": {
+        "id": "d243044c-f7c8-453b-825a-73b6d1c859f7"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587000,
+       "recording": {
+        "id": "4478e8e8-9c65-4a3c-a7cb-621f2b32610c"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 300000,
+       "recording": {
+        "id": "c1fe31f1-c8a0-4eed-9c5e-4114ea67dec8"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540000,
+       "recording": {
+        "id": "03bd7677-545d-4d94-a2eb-5117ec25ee2e"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 478000,
+       "recording": {
+        "id": "8db0d737-4df4-4ff9-aeb6-bd8cf20ca20c"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 553000,
+       "recording": {
+        "id": "398ab2b8-c67c-4fe7-b3fe-4738066380e4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 605000,
+       "recording": {
+        "id": "51387022-d013-4fe5-a0c7-484e64b3794e"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda (live video 2006)",
+       "length": 538000,
+       "recording": {
+        "id": "f8bd9cfc-d14b-4887-ab3c-f66c0aca1e61"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "545448a8-2969-3faf-b232-c0d3114a4e16",
+   "title": "Still Life",
+   "status": "Official",
+   "date": "2002",
+   "country": "GB",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Opeth",
+     "joinphrase": "",
+     "artist": {
+      "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+      "sort-name": "Opeth",
+      "genres": [
+       {
+        "name": "acoustic rock",
+        "count": 3
+       },
+       {
+        "name": "art rock",
+        "count": 2
+       },
+       {
+        "name": "death metal",
+        "count": 8
+       },
+       {
+        "name": "melodic black metal",
+        "count": 1
+       },
+       {
+        "name": "melodic death metal",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 6
+       },
+       {
+        "name": "progressive metal",
+        "count": 25
+       },
+       {
+        "name": "progressive rock",
+        "count": 15
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "b2896060-c317-32d7-9224-d530ce503871",
+    "first-release-date": "1999-10-18",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "death metal",
+      "count": 6
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "progressive metal",
+      "count": 10
+     },
+     {
+      "name": "rock",
+      "count": 2
+     },
+     {
+      "name": "symphonic black metal",
+      "count": 1
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "DLPVILE 78",
+     "label": {
+      "name": "Peaceville"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "12\" Vinyl",
+     "track-count": 3,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 688000,
+       "recording": {
+        "id": "c8b8ac92-78e0-47bf-964a-a2e7a42ba9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587000,
+       "recording": {
+        "id": "220b115a-4d7f-4851-8f47-3e8be89bdc42"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 301000,
+       "recording": {
+        "id": "73bede8f-b70f-4249-8356-a64bf1855a8f"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "format": "12\" Vinyl",
+     "track-count": 4,
+     "tracks": [
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540000,
+       "recording": {
+        "id": "c4674a5d-0921-47db-b017-6cca57ca9632"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 479000,
+       "recording": {
+        "id": "5eed893d-bdd8-48f1-88f7-caf4d74017d2"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 554000,
+       "recording": {
+        "id": "fb9ae821-e59e-4a0e-ae14-5ae7727003d4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 602000,
+       "recording": {
+        "id": "bec80bac-e4eb-4467-8dc8-0e23443b65cc"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "690aec3b-1c23-467c-ae2d-44ccfe183dd1",
+   "title": "Still Life",
+   "status": "Official",
+   "date": "2005",
+   "country": "AR",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Opeth",
+     "joinphrase": "",
+     "artist": {
+      "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+      "sort-name": "Opeth",
+      "genres": [
+       {
+        "name": "acoustic rock",
+        "count": 3
+       },
+       {
+        "name": "art rock",
+        "count": 2
+       },
+       {
+        "name": "death metal",
+        "count": 8
+       },
+       {
+        "name": "melodic black metal",
+        "count": 1
+       },
+       {
+        "name": "melodic death metal",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 6
+       },
+       {
+        "name": "progressive metal",
+        "count": 25
+       },
+       {
+        "name": "progressive rock",
+        "count": 15
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "b2896060-c317-32d7-9224-d530ce503871",
+    "first-release-date": "1999-10-18",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "death metal",
+      "count": 6
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "progressive metal",
+      "count": 10
+     },
+     {
+      "name": "rock",
+      "count": 2
+     },
+     {
+      "name": "symphonic black metal",
+      "count": 1
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "ICARUS 132",
+     "label": {
+      "name": "Icarus Music"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 7,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 686026,
+       "recording": {
+        "id": "c8b8ac92-78e0-47bf-964a-a2e7a42ba9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587800,
+       "recording": {
+        "id": "220b115a-4d7f-4851-8f47-3e8be89bdc42"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 300306,
+       "recording": {
+        "id": "73bede8f-b70f-4249-8356-a64bf1855a8f"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540320,
+       "recording": {
+        "id": "c4674a5d-0921-47db-b017-6cca57ca9632"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 478906,
+       "recording": {
+        "id": "5eed893d-bdd8-48f1-88f7-caf4d74017d2"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 553773,
+       "recording": {
+        "id": "fb9ae821-e59e-4a0e-ae14-5ae7727003d4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 602293,
+       "recording": {
+        "id": "bec80bac-e4eb-4467-8dc8-0e23443b65cc"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "7f5b61ae-0d45-410b-8d88-c3a13eb97bc0",
+   "title": "Still Life",
+   "status": "Official",
+   "date": "2012",
+   "country": "GB",
+   "disambiguation": "2012 reissue",
+   "artist-credit": [
+    {
+     "name": "Opeth",
+     "joinphrase": "",
+     "artist": {
+      "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+      "sort-name": "Opeth",
+      "genres": [
+       {
+        "name": "acoustic rock",
+        "count": 3
+       },
+       {
+        "name": "art rock",
+        "count": 2
+       },
+       {
+        "name": "death metal",
+        "count": 8
+       },
+       {
+        "name": "melodic black metal",
+        "count": 1
+       },
+       {
+        "name": "melodic death metal",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 6
+       },
+       {
+        "name": "progressive metal",
+        "count": 25
+       },
+       {
+        "name": "progressive rock",
+        "count": 15
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "b2896060-c317-32d7-9224-d530ce503871",
+    "first-release-date": "1999-10-18",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "death metal",
+      "count": 6
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "progressive metal",
+      "count": 10
+     },
+     {
+      "name": "rock",
+      "count": 2
+     },
+     {
+      "name": "symphonic black metal",
+      "count": 1
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "VILELP78",
+     "label": {
+      "name": "Peaceville"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "12\" Vinyl",
+     "track-count": 3,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 688000,
+       "recording": {
+        "id": "c8b8ac92-78e0-47bf-964a-a2e7a42ba9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587000,
+       "recording": {
+        "id": "220b115a-4d7f-4851-8f47-3e8be89bdc42"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 301000,
+       "recording": {
+        "id": "73bede8f-b70f-4249-8356-a64bf1855a8f"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "format": "12\" Vinyl",
+     "track-count": 4,
+     "tracks": [
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540000,
+       "recording": {
+        "id": "c4674a5d-0921-47db-b017-6cca57ca9632"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 479000,
+       "recording": {
+        "id": "5eed893d-bdd8-48f1-88f7-caf4d74017d2"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 554000,
+       "recording": {
+        "id": "fb9ae821-e59e-4a0e-ae14-5ae7727003d4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 602000,
+       "recording": {
+        "id": "bec80bac-e4eb-4467-8dc8-0e23443b65cc"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "8be16da3-b21f-306b-8419-d22b42097a0a",
+   "title": "Still Life",
+   "status": "Official",
+   "date": "2008-03-31",
+   "country": "GB",
+   "disambiguation": "reissue, remastered",
+   "artist-credit": [
+    {
+     "name": "Opeth",
+     "joinphrase": "",
+     "artist": {
+      "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+      "sort-name": "Opeth",
+      "genres": [
+       {
+        "name": "acoustic rock",
+        "count": 3
+       },
+       {
+        "name": "art rock",
+        "count": 2
+       },
+       {
+        "name": "death metal",
+        "count": 8
+       },
+       {
+        "name": "melodic black metal",
+        "count": 1
+       },
+       {
+        "name": "melodic death metal",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 6
+       },
+       {
+        "name": "progressive metal",
+        "count": 25
+       },
+       {
+        "name": "progressive rock",
+        "count": 15
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "b2896060-c317-32d7-9224-d530ce503871",
+    "first-release-date": "1999-10-18",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "death metal",
+      "count": 6
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "progressive metal",
+      "count": 10
+     },
+     {
+      "name": "rock",
+      "count": 2
+     },
+     {
+      "name": "symphonic black metal",
+      "count": 1
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "CDVILED183X",
+     "label": {
+      "name": "Peaceville"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 7,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 686906,
+       "recording": {
+        "id": "c8b8ac92-78e0-47bf-964a-a2e7a42ba9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587720,
+       "recording": {
+        "id": "220b115a-4d7f-4851-8f47-3e8be89bdc42"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 300346,
+       "recording": {
+        "id": "73bede8f-b70f-4249-8356-a64bf1855a8f"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540240,
+       "recording": {
+        "id": "c4674a5d-0921-47db-b017-6cca57ca9632"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 478946,
+       "recording": {
+        "id": "5eed893d-bdd8-48f1-88f7-caf4d74017d2"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 553800,
+       "recording": {
+        "id": "fb9ae821-e59e-4a0e-ae14-5ae7727003d4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 605426,
+       "recording": {
+        "id": "bec80bac-e4eb-4467-8dc8-0e23443b65cc"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    },
+    {
+     "format": "DVD-Video",
+     "track-count": 8,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 686000,
+       "recording": {
+        "id": "d243044c-f7c8-453b-825a-73b6d1c859f7"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587000,
+       "recording": {
+        "id": "4478e8e8-9c65-4a3c-a7cb-621f2b32610c"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 300000,
+       "recording": {
+        "id": "c1fe31f1-c8a0-4eed-9c5e-4114ea67dec8"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540000,
+       "recording": {
+        "id": "03bd7677-545d-4d94-a2eb-5117ec25ee2e"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 478000,
+       "recording": {
+        "id": "8db0d737-4df4-4ff9-aeb6-bd8cf20ca20c"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 553000,
+       "recording": {
+        "id": "398ab2b8-c67c-4fe7-b3fe-4738066380e4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 605000,
+       "recording": {
+        "id": "51387022-d013-4fe5-a0c7-484e64b3794e"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda (live video 2006)",
+       "length": 538000,
+       "recording": {
+        "id": "f8bd9cfc-d14b-4887-ab3c-f66c0aca1e61"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "bf5ce7d2-83d6-4f4c-9c58-324062412982",
+   "title": "Still Life",
+   "status": "Official",
+   "date": "2017-09-19",
+   "country": "XE",
+   "disambiguation": "",
+   "artist-credit": [
+    {
+     "name": "Opeth",
+     "joinphrase": "",
+     "artist": {
+      "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+      "sort-name": "Opeth",
+      "genres": [
+       {
+        "name": "acoustic rock",
+        "count": 3
+       },
+       {
+        "name": "art rock",
+        "count": 2
+       },
+       {
+        "name": "death metal",
+        "count": 8
+       },
+       {
+        "name": "melodic black metal",
+        "count": 1
+       },
+       {
+        "name": "melodic death metal",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 6
+       },
+       {
+        "name": "progressive metal",
+        "count": 25
+       },
+       {
+        "name": "progressive rock",
+        "count": 15
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "b2896060-c317-32d7-9224-d530ce503871",
+    "first-release-date": "1999-10-18",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "death metal",
+      "count": 6
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "progressive metal",
+      "count": 10
+     },
+     {
+      "name": "rock",
+      "count": 2
+     },
+     {
+      "name": "symphonic black metal",
+      "count": 1
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "CDVILED709",
+     "label": {
+      "name": "Peaceville"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 7,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 686906,
+       "recording": {
+        "id": "c8b8ac92-78e0-47bf-964a-a2e7a42ba9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587720,
+       "recording": {
+        "id": "220b115a-4d7f-4851-8f47-3e8be89bdc42"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 300346,
+       "recording": {
+        "id": "73bede8f-b70f-4249-8356-a64bf1855a8f"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540240,
+       "recording": {
+        "id": "c4674a5d-0921-47db-b017-6cca57ca9632"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 478946,
+       "recording": {
+        "id": "5eed893d-bdd8-48f1-88f7-caf4d74017d2"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 553800,
+       "recording": {
+        "id": "fb9ae821-e59e-4a0e-ae14-5ae7727003d4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 605426,
+       "recording": {
+        "id": "bec80bac-e4eb-4467-8dc8-0e23443b65cc"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c5f8e25b-6d18-344a-82cc-801e886ff67d",
+   "title": "Still Life",
+   "status": "Official",
+   "date": "2003-03-24",
+   "country": "GB",
+   "disambiguation": "digipak",
+   "artist-credit": [
+    {
+     "name": "Opeth",
+     "joinphrase": "",
+     "artist": {
+      "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+      "sort-name": "Opeth",
+      "genres": [
+       {
+        "name": "acoustic rock",
+        "count": 3
+       },
+       {
+        "name": "art rock",
+        "count": 2
+       },
+       {
+        "name": "death metal",
+        "count": 8
+       },
+       {
+        "name": "melodic black metal",
+        "count": 1
+       },
+       {
+        "name": "melodic death metal",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 6
+       },
+       {
+        "name": "progressive metal",
+        "count": 25
+       },
+       {
+        "name": "progressive rock",
+        "count": 15
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "b2896060-c317-32d7-9224-d530ce503871",
+    "first-release-date": "1999-10-18",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "death metal",
+      "count": 6
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "progressive metal",
+      "count": 10
+     },
+     {
+      "name": "rock",
+      "count": 2
+     },
+     {
+      "name": "symphonic black metal",
+      "count": 1
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "CDVILED 78",
+     "label": {
+      "name": "Peaceville"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 7,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 686026,
+       "recording": {
+        "id": "c8b8ac92-78e0-47bf-964a-a2e7a42ba9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587800,
+       "recording": {
+        "id": "220b115a-4d7f-4851-8f47-3e8be89bdc42"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 300306,
+       "recording": {
+        "id": "73bede8f-b70f-4249-8356-a64bf1855a8f"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540320,
+       "recording": {
+        "id": "c4674a5d-0921-47db-b017-6cca57ca9632"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 478906,
+       "recording": {
+        "id": "5eed893d-bdd8-48f1-88f7-caf4d74017d2"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 553773,
+       "recording": {
+        "id": "fb9ae821-e59e-4a0e-ae14-5ae7727003d4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 602293,
+       "recording": {
+        "id": "bec80bac-e4eb-4467-8dc8-0e23443b65cc"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "c649c5c3-8abb-33e7-a62f-2be00043813c",
+   "title": "Still Life",
+   "status": "Official",
+   "date": "2000-06-11",
+   "country": "GB",
+   "disambiguation": "reissue in a slipcase",
+   "artist-credit": [
+    {
+     "name": "Opeth",
+     "joinphrase": "",
+     "artist": {
+      "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+      "sort-name": "Opeth",
+      "genres": [
+       {
+        "name": "acoustic rock",
+        "count": 3
+       },
+       {
+        "name": "art rock",
+        "count": 2
+       },
+       {
+        "name": "death metal",
+        "count": 8
+       },
+       {
+        "name": "melodic black metal",
+        "count": 1
+       },
+       {
+        "name": "melodic death metal",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 6
+       },
+       {
+        "name": "progressive metal",
+        "count": 25
+       },
+       {
+        "name": "progressive rock",
+        "count": 15
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "b2896060-c317-32d7-9224-d530ce503871",
+    "first-release-date": "1999-10-18",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "death metal",
+      "count": 6
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "progressive metal",
+      "count": 10
+     },
+     {
+      "name": "rock",
+      "count": 2
+     },
+     {
+      "name": "symphonic black metal",
+      "count": 1
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": "CDVILEM 78",
+     "label": {
+      "name": "Peaceville"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "CD",
+     "track-count": 7,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 686026,
+       "recording": {
+        "id": "c8b8ac92-78e0-47bf-964a-a2e7a42ba9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead's Lament",
+       "length": 587800,
+       "recording": {
+        "id": "220b115a-4d7f-4851-8f47-3e8be89bdc42"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 300306,
+       "recording": {
+        "id": "73bede8f-b70f-4249-8356-a64bf1855a8f"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540320,
+       "recording": {
+        "id": "c4674a5d-0921-47db-b017-6cca57ca9632"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 478906,
+       "recording": {
+        "id": "5eed893d-bdd8-48f1-88f7-caf4d74017d2"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 553773,
+       "recording": {
+        "id": "fb9ae821-e59e-4a0e-ae14-5ae7727003d4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 602293,
+       "recording": {
+        "id": "bec80bac-e4eb-4467-8dc8-0e23443b65cc"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "id": "d1855f0b-ac89-46c6-9f92-fa27776bf0d0",
+   "title": "Still Life",
+   "status": "Official",
+   "date": "2008-03-31",
+   "country": "XW",
+   "disambiguation": "remastered edition",
+   "artist-credit": [
+    {
+     "name": "Opeth",
+     "joinphrase": "",
+     "artist": {
+      "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+      "sort-name": "Opeth",
+      "genres": [
+       {
+        "name": "acoustic rock",
+        "count": 3
+       },
+       {
+        "name": "art rock",
+        "count": 2
+       },
+       {
+        "name": "death metal",
+        "count": 8
+       },
+       {
+        "name": "melodic black metal",
+        "count": 1
+       },
+       {
+        "name": "melodic death metal",
+        "count": 1
+       },
+       {
+        "name": "metal",
+        "count": 6
+       },
+       {
+        "name": "progressive metal",
+        "count": 25
+       },
+       {
+        "name": "progressive rock",
+        "count": 15
+       }
+      ]
+     }
+    }
+   ],
+   "release-group": {
+    "id": "b2896060-c317-32d7-9224-d530ce503871",
+    "first-release-date": "1999-10-18",
+    "primary-type": "Album",
+    "secondary-types": [],
+    "genres": [
+     {
+      "name": "death metal",
+      "count": 6
+     },
+     {
+      "name": "heavy metal",
+      "count": 1
+     },
+     {
+      "name": "progressive metal",
+      "count": 10
+     },
+     {
+      "name": "rock",
+      "count": 2
+     },
+     {
+      "name": "symphonic black metal",
+      "count": 1
+     }
+    ]
+   },
+   "label-info": [
+    {
+     "catalog-number": null,
+     "label": {
+      "name": "Peaceville"
+     }
+    }
+   ],
+   "media": [
+    {
+     "format": "Digital Media",
+     "track-count": 7,
+     "tracks": [
+      {
+       "title": "The Moor",
+       "length": 686026,
+       "recording": {
+        "id": "c8b8ac92-78e0-47bf-964a-a2e7a42ba9d0"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Godhead’s Lament",
+       "length": 587800,
+       "recording": {
+        "id": "220b115a-4d7f-4851-8f47-3e8be89bdc42"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Benighted",
+       "length": 300306,
+       "recording": {
+        "id": "73bede8f-b70f-4249-8356-a64bf1855a8f"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Moonlapse Vertigo",
+       "length": 540320,
+       "recording": {
+        "id": "c4674a5d-0921-47db-b017-6cca57ca9632"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Face of Melinda",
+       "length": 478906,
+       "recording": {
+        "id": "5eed893d-bdd8-48f1-88f7-caf4d74017d2"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "Serenity Painted Death",
+       "length": 553773,
+       "recording": {
+        "id": "fb9ae821-e59e-4a0e-ae14-5ae7727003d4"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      },
+      {
+       "title": "White Cluster",
+       "length": 602293,
+       "recording": {
+        "id": "bec80bac-e4eb-4467-8dc8-0e23443b65cc"
+       },
+       "artist-credit": [
+        {
+         "name": "Opeth",
+         "joinphrase": "",
+         "artist": {
+          "id": "c14b4180-dc87-481e-b17a-64e4150f90f6",
+          "sort-name": "Opeth"
+         }
+        }
+       ]
+      }
+     ]
+    }
+   ]
+  }
+ ]
+}
