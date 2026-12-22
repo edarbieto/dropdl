@@ -1,5 +1,9 @@
 # Changelog
 
+## Unreleased
+
+- **Other versions:** an opened album lists its other editions under its songs (remasters, deluxe editions, versions with extra songs). YouTube Music shows only one version of each album in search results and on artist pages, so these were out of reach without pasting a link.
+
 ## 0.7.1 (2026-12-21)
 
 - **Fewer "MusicBrainz was busy":** when MusicBrainz is overloaded it turns most requests away for a few seconds at a time. dropdl now keeps trying for up to a minute and a half per request, at the pace MusicBrainz asks for, instead of giving up after a few seconds, so a refresh or a download gets its MusicBrainz data far more often. **Cancel** still stops at once.

@@ -591,8 +591,9 @@ fn song_link(video_id: &str) -> String {
     format!("{MUSIC}/watch?v={video_id}")
 }
 
-/// An album's tracks as songs, under the album's cover. `album` comes from
-/// this same page, so its tracks and the page's rows line up.
+/// An album's tracks as songs, under the album's cover, then its other
+/// versions. `album` comes from this same page, so its tracks and the page's
+/// rows line up.
 fn album_detail(page: &Value, album: &Album, hit: &Hit) -> Detail {
     let mut plays = Vec::new();
     let hits: Vec<Hit> = album
@@ -621,7 +622,23 @@ fn album_detail(page: &Value, album: &Album, hit: &Hit) -> Detail {
         .collect();
     // The first of equals, and any playable song on pages without play counts.
     let top = (0..hits.len()).rev().filter(|&i| !hits[i].url.is_empty()).max_by_key(|&i| plays[i].unwrap_or(0));
-    Detail { summary: page_summary(page), top: top.map(|i| hits[i].clone()), sections: vec![untitled(hits)] }
+    let top = top.map(|i| hits[i].clone());
+    let mut sections = vec![untitled(hits)];
+    sections.extend(other_versions(page));
+    Detail { summary: page_summary(page), top, sections }
+}
+
+/// An album page's "Other versions" (remasters, deluxe and other editions),
+/// which search results and artist pages leave out: they show one version
+/// of each album. Other shelves there are recommendations.
+fn other_versions(page: &Value) -> Option<Section> {
+    let shelves = page["contents"]["twoColumnBrowseResultsRenderer"]["secondaryContents"]["sectionListRenderer"]["contents"].as_array()?;
+    let shelf = shelves
+        .iter()
+        .map(|s| &s["musicCarouselShelfRenderer"])
+        .find(|s| text(&s["header"]["musicCarouselShelfBasicHeaderRenderer"]["title"]) == "Other versions")?;
+    let hits: Vec<Hit> = shelf["contents"].as_array()?.iter().filter_map(two_row_hit).filter(|h| h.kind == Kind::Album).collect();
+    (!hits.is_empty()).then(|| Section { title: "Other versions".into(), hits, more: None })
 }
 
 /// An item of a carousel or grid: an album or a playlist.
@@ -1033,6 +1050,15 @@ mod tests {
         let plays = |h: &Hit| parse_plays(h.subtitle.rsplit(" · ").next().unwrap()).unwrap();
         let top = detail.top.unwrap();
         assert_eq!(plays(&top), tracks.iter().map(plays).max().unwrap());
+        // Other versions follow, without the page's recommendations (the Drumless Edition is one).
+        assert_eq!(detail.sections.len(), 2);
+        let other = &detail.sections[1];
+        assert_eq!(other.title, "Other versions");
+        let titles: Vec<&str> = other.hits.iter().map(|h| h.title.as_str()).collect();
+        assert_eq!(titles, ["Random Access Memories (10th Anniversary Edition)"]);
+        assert_eq!(other.hits[0].url, "https://music.youtube.com/browse/MPREb_eMBjPmWySjR");
+        assert_eq!(other.hits[0].subtitle, "Album · Daft Punk");
+        assert!(matches!(crate::music::classify(&other.hits[0].url), Some(crate::music::Link::Album(_))));
     }
 
     #[test]
