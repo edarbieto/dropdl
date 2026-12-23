@@ -2,6 +2,7 @@
 
 ## Unreleased
 
+- **Other versions:** an opened album lists its other editions under its songs (remasters, deluxe editions, versions with extra songs). YouTube Music shows only one version of each album in search results and on artist pages, so these were out of reach without pasting a link.
 - **More albums match MusicBrainz:** an album whose titles differ a little ("Pt. 1" and "Pt. I", "Languis" and "Los Languis", "(Remasterizado 2007)") or with one song a few seconds longer is now recognized, and so are albums whose MusicBrainz title has a symbol or another spelling ("Three Dollar Bill, Y'all $", "No. 4", "Galore - The Singles"). Clean and edited editions are still told apart by their lengths. In a library of 74 albums, the 7 that had no match all match now.
 - **Better edition choice:** dropdl compares every edition of an album, not just the first three, and prefers official releases (not withdrawn ones), then the digital edition, then the one whose lengths are closest. Albums already tagged keep their edition on a refresh.
 
