@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.7.1 (2026-12-21)
 
 - **Fewer "MusicBrainz was busy":** when MusicBrainz is overloaded it turns most requests away for a few seconds at a time. dropdl now keeps trying for up to a minute and a half per request, at the pace MusicBrainz asks for, instead of giving up after a few seconds, so a refresh or a download gets its MusicBrainz data far more often. **Cancel** still stops at once.
 - **Refresh metadata** reuses the MusicBrainz release a song was already tagged from instead of searching again: fewer requests, so fewer chances to find MusicBrainz busy, and an edition picked with a pasted link stays picked.
