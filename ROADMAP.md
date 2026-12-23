@@ -144,14 +144,16 @@ Agreed December 2026, one branch each, in this order. Released as [v0.7.0](https
 
 Decided December 2026: no tag editor for now. Pasted links fixed every album the search missed; the idea stays in Next.
 
-## v0.7.1: fewer "MusicBrainz was busy" (2026-12-21)
+## v0.7.1: fewer "MusicBrainz was busy", better matching (2026-12-23)
 
 Released as [v0.7.1](https://github.com/edarbieto/dropdl/releases/tag/v0.7.1). Spike and results in [docs/music-library.md](docs/music-library.md#spike-results).
 
 - [x] Keep trying for up to 90 s while MusicBrainz is busy (its global limit refuses most requests at busy times), at the pace Retry-After asks; Cancel stops the wait
 - [x] Refresh looks up the release ID already in the tags instead of searching; a busy MusicBrainz with a pasted link keeps the songs as busy
 - [x] The Log says how many tries MusicBrainz took and when the release came from the tags
-- [ ] Audit the matches of a real library (right edition, titles, lengths), then decide what the matching or the check needs
+- [x] Audit the matches of a real library (right edition, titles, lengths): 7 of 74 albums had no match
+- [x] Match more albums: similar titles, one length off in albums of five or more, searches without symbol-only words, with " - " subtitles and by release group (aliases); every release of a group compared, and editions ranked Official, complete lengths, digital/CD/other, closest
+- [x] An opened album shows its other versions (YouTube Music's "Other versions" shelf)
 
 ## Next
 

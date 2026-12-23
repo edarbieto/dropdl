@@ -1,16 +1,13 @@
 # Changelog
 
-## Unreleased
-
-- **Other versions:** an opened album lists its other editions under its songs (remasters, deluxe editions, versions with extra songs). YouTube Music shows only one version of each album in search results and on artist pages, so these were out of reach without pasting a link.
-- **More albums match MusicBrainz:** an album whose titles differ a little ("Pt. 1" and "Pt. I", "Languis" and "Los Languis", "(Remasterizado 2007)") or with one song a few seconds longer is now recognized, and so are albums whose MusicBrainz title has a symbol or another spelling ("Three Dollar Bill, Y'all $", "No. 4", "Galore - The Singles"). Clean and edited editions are still told apart by their lengths. In a library of 74 albums, the 7 that had no match all match now.
-- **Better edition choice:** dropdl compares every edition of an album, not just the first three, and prefers official releases (not withdrawn ones), then the digital edition, then the one whose lengths are closest. Albums already tagged keep their edition on a refresh.
-
-## 0.7.1 (2026-12-21)
+## 0.7.1 (2026-12-23)
 
 - **Fewer "MusicBrainz was busy":** when MusicBrainz is overloaded it turns most requests away for a few seconds at a time. dropdl now keeps trying for up to a minute and a half per request, at the pace MusicBrainz asks for, instead of giving up after a few seconds, so a refresh or a download gets its MusicBrainz data far more often. **Cancel** still stops at once.
 - **Refresh metadata** reuses the MusicBrainz release a song was already tagged from instead of searching again: fewer requests, so fewer chances to find MusicBrainz busy, and an edition picked with a pasted link stays picked.
 - A refresh with a pasted MusicBrainz link while MusicBrainz is busy keeps the songs as "MusicBrainz was busy" instead of failing them.
+- **Other versions:** an opened album lists its other editions under its songs (remasters, deluxe editions, versions with extra songs). YouTube Music shows only one version of each album in search results and on artist pages, so these were out of reach without pasting a link.
+- **More albums match MusicBrainz:** an album whose titles differ a little ("Pt. 1" and "Pt. I", "Languis" and "Los Languis", "(Remasterizado 2007)") or with one song a few seconds longer is now recognized, and so are albums whose MusicBrainz title has a symbol or another spelling ("Three Dollar Bill, Y'all $", "No. 4", "Galore - The Singles"). Clean and edited editions are still told apart by their lengths. In a library of 74 albums, the 7 that had no match all match now.
+- **Better edition choice:** dropdl compares every edition of an album, not just the first three, and prefers official releases (not withdrawn ones), then the digital edition, then the one whose lengths are closest. Albums already tagged keep their edition on a refresh.
 
 ## 0.7.0 (2026-12-21)
 
