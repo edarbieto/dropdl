@@ -127,9 +127,10 @@ pub fn classify(url: &str) -> Option<Link> {
 
 /// Words that mark a trailing "(…)", "[…]" or " - …" as a version or guest
 /// note rather than part of the title.
-const VERSION_WORDS: [&str; 15] = [
+/// "remaster" also covers Spanish "Remasterizado".
+const VERSION_WORDS: [&str; 17] = [
     "feat", "ft.", "with ", "mono", "stereo", "remaster", "deluxe", "edition", "expanded", "anniversary", "bonus",
-    "version", "(live", "[live", "- live",
+    "version", "versión", "(live", "[live", "- live", "en vivo",
 ];
 
 /// A title without version and guest notes: "Respect (Mono)", "Come Together -
@@ -166,6 +167,37 @@ pub fn normalize(s: &str) -> String {
 pub fn same_title(a: &str, b: &str) -> bool {
     let (a, b) = (normalize(a), normalize(b));
     !a.is_empty() && !b.is_empty() && (a.starts_with(&b) || b.starts_with(&a))
+}
+
+/// Least similarity of two normalized titles for [`similar_title`]: "Suicide
+/// Note, Pt. 2" and "Pt. II" are 0.90, "Languis" and "Los Languis" 0.82, but
+/// "Faith" and "Fate" 0.67 and "Intro" and "Outro" 0.60.
+const MIN_SIMILARITY: f64 = 0.8;
+
+/// [`same_title`], or nearly equal after normalizing: roman and arabic part
+/// numbers, a missing article. It can't tell "Pt. 1" from "Pt. 2", so callers
+/// must also compare lengths.
+pub fn similar_title(a: &str, b: &str) -> bool {
+    same_title(a, b) || similarity(&normalize(a), &normalize(b)) >= MIN_SIMILARITY
+}
+
+/// Twice the longest common subsequence over both lengths: 1 for equal
+/// strings, 0 for nothing in common.
+fn similarity(a: &str, b: &str) -> f64 {
+    let (a, b): (Vec<char>, Vec<char>) = (a.chars().collect(), b.chars().collect());
+    if a.is_empty() || b.is_empty() {
+        return 0.0;
+    }
+    let mut row = vec![0usize; b.len() + 1];
+    for &ca in &a {
+        let mut diagonal = 0;
+        for (j, &cb) in b.iter().enumerate() {
+            let up = row[j + 1];
+            row[j + 1] = if ca == cb { diagonal + 1 } else { up.max(row[j]) };
+            diagonal = up;
+        }
+    }
+    2.0 * row[b.len()] as f64 / (a.len() + b.len()) as f64
 }
 
 /// Lowercase letters and digits only, without accents, for comparing names
@@ -311,6 +343,21 @@ mod tests {
     }
 
     #[test]
+    fn similar_titles() {
+        // The Great Southern Trendkill and Doble Vida.
+        assert!(!same_title("Suicide Note, Pt. 1", "Suicide Note, Pt. I"));
+        assert!(similar_title("Suicide Note, Pt. 1", "Suicide Note, Pt. I"));
+        assert!(similar_title("Suicide Note, Pt. 2", "Suicide Note, Pt. II"));
+        assert!(similar_title("Languis (Remasterizado 2007)", "Los languis"));
+        assert!(similar_title("Pic Nic En El 4° B (Remasterizado 2007)", "Picnic en el 4º B"));
+        assert!(!similar_title("Faith", "Fate"));
+        assert!(!similar_title("Intro", "Outro"));
+        assert!(!similar_title("", "Intro"));
+        assert_eq!(similarity("abc", "abc"), 1.0);
+        assert_eq!(similarity("abc", "xyz"), 0.0);
+    }
+
+    #[test]
     fn artist_lines() {
         let mut track = crate::ytm::fixture_album("ram").tracks.remove(0);
         let line = |track: &Track, artists: &[&str]| {
@@ -371,6 +418,9 @@ mod tests {
         assert_eq!(base_title("Hey Jude - Live at Wembley"), "Hey Jude");
         assert_eq!(base_title("Sorrow (Deliverance)"), "Sorrow (Deliverance)");
         assert_eq!(base_title("Stayin' Alive (Alive Mix)"), "Stayin' Alive (Alive Mix)");
+        assert_eq!(base_title("En El Borde (Remasterizado 2007)"), "En El Borde");
+        assert_eq!(base_title("Zoom (En Vivo)"), "Zoom");
+        assert_eq!(base_title("Luna (Versión Acústica)"), "Luna");
     }
 
     /// Prints what dropdl finds for YouTube Music links (song, album, album

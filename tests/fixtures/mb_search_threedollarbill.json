@@ -1,0 +1,33 @@
+{
+ "count": 2,
+ "releases": [
+  {
+   "id": "a67276ea-d10e-4f87-bc72-919ebe287e8e",
+   "title": "Three Dollar Bill, Y’all",
+   "track-count": 13,
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": ""
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a"
+   }
+  },
+  {
+   "id": "2b224ca0-81a7-4f08-b350-452acdb35be6",
+   "title": "Three Dollar Bill, Y’all $",
+   "track-count": 13,
+   "artist-credit": [
+    {
+     "name": "Limp Bizkit",
+     "joinphrase": ""
+    }
+   ],
+   "release-group": {
+    "id": "37e85bb0-e792-3a19-a3ca-593e2c4c026a"
+   }
+  }
+ ]
+}

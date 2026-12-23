@@ -12,8 +12,12 @@ use crate::music::{self, Album, MbIds};
 const API: &str = "https://musicbrainz.org/ws/2/";
 /// MusicBrainz asks for an app name, version and contact.
 const USER_AGENT: &str = concat!("dropdl/", env!("CARGO_PKG_VERSION"), " ( ", env!("CARGO_PKG_REPOSITORY"), " )");
-/// Release details fetched per album at most (one request each).
-const MAX_CANDIDATES: usize = 3;
+/// Release groups browsed per search at most.
+const MAX_GROUPS: usize = 3;
+/// Pages browsed per group at most. A page holds up to 100 releases, but
+/// with their tracks MusicBrainz stops near 500 tracks: some 25 to 30
+/// releases of an album (December 2026). Popular albums have hundreds.
+const MAX_PAGES: usize = 4;
 /// Allowed difference between YouTube Music and MusicBrainz track lengths.
 const MAX_LENGTH_DIFF: u32 = 3;
 /// How long a request keeps trying while MusicBrainz is busy. At busy times
@@ -57,6 +61,10 @@ pub struct Release {
     pub edition_date: Option<String>,
     pub label: Option<String>,
     pub catalog: Option<String>,
+    /// "Official", "Promotion", "Withdrawn"…
+    pub status: Option<String>,
+    /// Each medium's format: "Digital Media", "CD", "12\" Vinyl"…
+    pub formats: Vec<String>,
 }
 
 pub struct Credit {
@@ -161,41 +169,67 @@ pub fn known(album: &Album, id: &str, cancel: &AtomicBool) -> Result<Option<Rele
     Ok((track_count(&release) == album.tracks.len()).then_some(release))
 }
 
-/// The release that matches `album`, if any. Searches from strict to loose,
-/// and stops after `MAX_CANDIDATES` release lookups in total.
+/// The release that matches `album`, if any. Searches from strict to loose;
+/// each search names release groups, whose releases are all browsed with
+/// their tracks and ranked (see [`Fit`]). The first search with a match wins.
 pub fn find(album: &Album, cancel: &AtomicBool) -> Result<Option<Release>, String> {
     let Some(artist) = album.artists.first() else { return Ok(None) };
-    let base = music::base_title(&album.title);
-    let mut queries = vec![format!("artist:\"{}\" AND release:\"{}\"", quote(artist), quote(&album.title))];
-    if base != album.title {
-        // "I Never Loved a Man the Way I Love You (Mono)" is not a title on MusicBrainz.
-        queries.push(format!("artist:\"{}\" AND release:\"{}\"", quote(artist), quote(base)));
-    }
-    // Artist names can differ in punctuation ("RUN DMC", "Run‐DMC"): candidates() checks the artist.
-    queries.push(format!("release:\"{}\"", quote(base)));
-    // YouTube Music adds subtitles ("Digan Lo Que Digan: Banda Sonora Original De La Pe").
-    if let Some((title, _)) = base.split_once(": ").filter(|(t, _)| !t.trim().is_empty()) {
-        queries.push(format!("artist:\"{}\" AND release:\"{}\"", quote(artist), quote(title.trim())));
-    }
-
-    let mut tried = Vec::new();
-    for query in queries {
-        let search = get("release", &[("query", &query), ("limit", "100")], cancel)?;
-        for id in candidates(&search, album.tracks.len(), &album.artists) {
-            if tried.len() == MAX_CANDIDATES {
-                return Ok(None);
-            }
-            if tried.contains(&id) {
-                continue;
-            }
-            let release = release(&id, cancel)?;
-            if matches(album, &release) {
-                return Ok(Some(release));
-            }
-            tried.push(id);
+    let mut browsed: Vec<String> = Vec::new();
+    for (kind, query) in queries(&album.title, artist) {
+        let search = get(kind, &[("query", &query), ("limit", "100")], cancel)?;
+        let groups = match kind {
+            "release" => searched_groups(&search, album.tracks.len(), &album.artists),
+            _ => found_groups(&search, &album.artists),
+        };
+        let new: Vec<String> = groups.into_iter().filter(|g| !browsed.contains(g)).take(MAX_GROUPS).collect();
+        let mut releases = Vec::new();
+        for id in new {
+            releases.extend(group(&id, cancel)?);
+            browsed.push(id);
+        }
+        if let Some(best) = best(album, releases) {
+            return Ok(Some(best));
         }
     }
     Ok(None)
+}
+
+/// The searches `find` makes, strict to loose: releases by the artist under
+/// the title and its variants, the release groups by the artist (their index
+/// has the aliases: "No. 4" is "№4" on MusicBrainz), then releases by anyone,
+/// since artist names can differ in punctuation ("RUN DMC", "Run‐DMC").
+fn queries(title: &str, artist: &str) -> Vec<(&'static str, String)> {
+    let base = music::base_title(title);
+    // "I Never Loved a Man the Way I Love You (Mono)" is not a title on MusicBrainz.
+    let mut titles = vec![title.to_string(), base.to_string()];
+    // YouTube Music adds subtitles ("Digan Lo Que Digan: Banda Sonora Original
+    // De La Pe", "Galore - The Singles 1987-1997").
+    for sep in [": ", " - "] {
+        if let Some((main, _)) = base.split_once(sep).filter(|(m, _)| !m.trim().is_empty()) {
+            titles.push(main.trim().to_string());
+        }
+    }
+    // A search phrase needs every word: "Three Dollar Bill, Y'all $" misses
+    // "Three Dollar Bill, Y’all", the explicit edition.
+    let loose: Vec<String> = titles.iter().map(|t| loose(t)).collect();
+    titles.extend(loose);
+    let mut unique: Vec<String> = Vec::new();
+    for t in titles {
+        if !t.is_empty() && !unique.contains(&t) {
+            unique.push(t);
+        }
+    }
+    let artist = quote(artist);
+    let mut queries: Vec<(&str, String)> =
+        unique.iter().map(|t| ("release", format!("artist:\"{artist}\" AND release:\"{}\"", quote(t)))).collect();
+    queries.push(("release-group", format!("artist:\"{artist}\" AND \"{}\"", quote(base))));
+    queries.push(("release", format!("release:\"{}\"", quote(base))));
+    queries
+}
+
+/// The title without words of symbols only ("$", "!!!").
+fn loose(title: &str) -> String {
+    title.split_whitespace().filter(|w| w.chars().any(char::is_alphanumeric)).collect::<Vec<_>>().join(" ")
 }
 
 /// A release or release group the user pasted, used instead of the search.
@@ -251,41 +285,32 @@ pub fn chosen(album: &Album, link: &Pasted, cancel: &AtomicBool) -> Result<Relea
             }
         }
         Pasted::ReleaseGroup(id) => {
-            let browse = get("release", &[("release-group", id), ("inc", "media"), ("limit", "100")], cancel)?;
-            let ids = in_group(&browse, tracks);
-            if ids.is_empty() {
+            let mut releases: Vec<Release> = group(id, cancel)?.into_iter().filter(|r| count(r) == tracks).collect();
+            if releases.is_empty() {
                 return Err(format!("MusicBrainz: no release of the pasted group has {tracks} tracks"));
             }
-            let mut first = None;
-            for id in ids {
-                let release = fetch(&id)?;
-                if matches(album, &release) {
-                    return Ok(release);
-                }
-                first.get_or_insert(release);
-            }
-            first.ok_or_else(|| "MusicBrainz: no release found".into())
+            // The best match, else the edition that ranks first.
+            let i = best_index(album, &releases).unwrap_or_else(|| {
+                (0..releases.len()).min_by_key(|&i| edition(&releases[i])).unwrap_or_default()
+            });
+            Ok(releases.swap_remove(i))
         }
     }
 }
 
-/// A group's releases with `tracks` tracks, best first, like [`candidates`].
-fn in_group(browse: &Value, tracks: usize) -> Vec<String> {
-    let mut found: Vec<(u8, &str, &str)> = browse["releases"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default()
-        .iter()
-        .filter_map(|r| {
-            let media = r["media"].as_array()?;
-            let count: u64 = media.iter().filter_map(|m| m["track-count"].as_u64()).sum();
-            let worst = media.iter().map(|m| rank(m["format"].as_str())).max()?;
-            (count == tracks as u64).then_some(())?;
-            Some((worst, r["date"].as_str().filter(|d| !d.is_empty()).unwrap_or("9999"), r["id"].as_str()?))
-        })
-        .collect();
-    found.sort();
-    found.into_iter().take(MAX_CANDIDATES).map(|(_, _, id)| id.to_string()).collect()
+/// Every release of a group, with its tracks and the details dropdl writes.
+fn group(id: &str, cancel: &AtomicBool) -> Result<Vec<Release>, String> {
+    let mut releases = Vec::new();
+    for _ in 0..MAX_PAGES {
+        let offset = releases.len().to_string();
+        let page = get("release", &[("release-group", id), ("inc", INC), ("limit", "100"), ("offset", &offset)], cancel)?;
+        let found = page["releases"].as_array().map(Vec::as_slice).unwrap_or_default();
+        releases.extend(found.iter().filter_map(|r| parse_release(r).ok()));
+        if found.is_empty() || releases.len() as u64 >= page["release-count"].as_u64().unwrap_or(0) {
+            break;
+        }
+    }
+    Ok(releases)
 }
 
 /// Digital, then CD, then anything else (vinyl splits albums into sides).
@@ -302,26 +327,34 @@ fn quote(s: &str) -> String {
     s.replace('\\', "\\\\").replace('"', "\\\"")
 }
 
-/// Releases by one of `artists` with `tracks` tracks in total, best first:
-/// digital, then CD, then anything else (vinyl splits albums into sides), then
-/// the earliest date. YouTube Music may credit more artists than MusicBrainz
-/// ("Hillsong En Español, Hillsong UNITED" for Hillsong UNITED's album).
-fn candidates(search: &Value, tracks: usize, artists: &[String]) -> Vec<String> {
-    let mut found: Vec<(u8, &str, &str)> = search["releases"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default()
+/// The groups of the releases found with `tracks` tracks by one of
+/// `artists`, in the search's order. YouTube Music may credit more artists
+/// than MusicBrainz ("Hillsong En Español, Hillsong UNITED" for Hillsong
+/// UNITED's album).
+fn searched_groups(search: &Value, tracks: usize, artists: &[String]) -> Vec<String> {
+    let releases = search["releases"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let ids = releases
         .iter()
         .filter(|r| r["track-count"].as_u64() == Some(tracks as u64))
         .filter(|r| artists.iter().any(|a| by_artist(r, a)))
-        .filter_map(|r| {
-            let media = r["media"].as_array()?;
-            let worst = media.iter().map(|m| rank(m["format"].as_str())).max()?;
-            Some((worst, r["date"].as_str().filter(|d| !d.is_empty()).unwrap_or("9999"), r["id"].as_str()?))
-        })
-        .collect();
-    found.sort();
-    found.into_iter().take(MAX_CANDIDATES).map(|(_, _, id)| id.to_string()).collect()
+        .filter_map(|r| r["release-group"]["id"].as_str());
+    unique(ids)
+}
+
+/// The release groups found by one of `artists`, in the search's order.
+fn found_groups(search: &Value, artists: &[String]) -> Vec<String> {
+    let groups = search["release-groups"].as_array().map(Vec::as_slice).unwrap_or_default();
+    unique(groups.iter().filter(|g| artists.iter().any(|a| by_artist(g, a))).filter_map(|g| g["id"].as_str()))
+}
+
+fn unique<'a>(ids: impl Iterator<Item = &'a str>) -> Vec<String> {
+    let mut out: Vec<String> = Vec::new();
+    for id in ids {
+        if !out.iter().any(|o| o == id) {
+            out.push(id.to_string());
+        }
+    }
+    out
 }
 
 /// Whether a release's artist credit ("Daft Punk", "Run‐DMC", "A & B") names `artist`.
@@ -396,10 +429,8 @@ fn credit_line(credits: &[Credit], name: impl Fn(&Credit) -> String) -> String {
 pub fn parse_release(v: &Value) -> Result<Release, String> {
     let labels = v["label-info"].as_array().map(Vec::as_slice).unwrap_or_default();
     let id = v["id"].as_str().ok_or("MusicBrainz: unexpected release")?;
-    let discs = v["media"]
-        .as_array()
-        .map(Vec::as_slice)
-        .unwrap_or_default()
+    let media = v["media"].as_array().map(Vec::as_slice).unwrap_or_default();
+    let discs = media
         .iter()
         .filter_map(|m| m["tracks"].as_array().filter(|t| !t.is_empty()))
         .map(|tracks| {
@@ -431,6 +462,8 @@ pub fn parse_release(v: &Value) -> Result<Release, String> {
         label: labels.iter().find_map(|l| l["label"]["name"].as_str()).map(str::to_string),
         // "[none]" marks a release known to have no catalog number.
         catalog: labels.iter().filter_map(|l| l["catalog-number"].as_str()).find(|c| !c.is_empty() && *c != "[none]").map(str::to_string),
+        status: v["status"].as_str().map(str::to_string),
+        formats: media.iter().filter_map(|m| m["format"].as_str()).map(str::to_string).collect(),
     })
 }
 
@@ -441,23 +474,74 @@ fn release_types(group: &Value) -> Vec<String> {
     [&group["primary-type"]].into_iter().chain(secondary).filter_map(Value::as_str).map(str::to_lowercase).collect()
 }
 
-/// Same track count, every length within a few seconds, and at least 90% of
-/// the titles equal after normalizing (see [`music::same_title`]).
-fn matches(album: &Album, release: &Release) -> bool {
+/// How closely a matching release's tracks fit an album.
+#[derive(Debug, PartialEq, Eq, PartialOrd, Ord)]
+struct Fit {
+    /// Tracks without a length on either side, which can't be checked.
+    missing: usize,
+    /// Seconds off over all tracks.
+    off: u32,
+}
+
+/// Whether `release` matches `album`, and how closely: the same track count,
+/// lengths within a few seconds except one track in albums of five or more
+/// (another edit: "White Cluster" on Still Life is 4 s longer) or 10% of a
+/// longer one, and at least 90% of the titles alike (see
+/// [`music::similar_title`]).
+fn fit(album: &Album, release: &Release) -> Option<Fit> {
     let mb: Vec<&MbTrack> = release.discs.iter().flatten().collect();
     if mb.is_empty() || mb.len() != album.tracks.len() {
-        return false;
+        return None;
     }
+    let n = mb.len();
     let pairs = || album.tracks.iter().zip(&mb);
-    let lengths = pairs()
-        .filter(|(t, m)| match (t.duration, m.length) {
-            (Some(a), Some(b)) => a.abs_diff(b) <= MAX_LENGTH_DIFF,
-            _ => true,
+    let (mut missing, mut off, mut wrong) = (0, 0, 0);
+    for (t, m) in pairs() {
+        match (t.duration, m.length) {
+            (Some(a), Some(b)) => {
+                off += a.abs_diff(b);
+                wrong += usize::from(a.abs_diff(b) > MAX_LENGTH_DIFF);
+            }
+            _ => missing += 1,
+        }
+    }
+    let allowed = if n >= 5 { (n / 10).max(1) } else { n / 10 };
+    let titles = pairs().filter(|(t, m)| music::similar_title(&t.title, &m.title)).count();
+    (wrong <= allowed && titles * 10 >= n * 9).then_some(Fit { missing, off })
+}
+
+#[cfg(test)]
+fn matches(album: &Album, release: &Release) -> bool {
+    fit(album, release).is_some()
+}
+
+/// Which edition to prefer, best first: Official, then digital, CD and
+/// anything else, then the earliest date. No country: YouTube Music doesn't
+/// say which, and the recordings are the same.
+fn edition(release: &Release) -> (bool, u8, String) {
+    let format = release.formats.iter().map(|f| rank(Some(f))).max().unwrap_or(2);
+    (release.status.as_deref() != Some("Official"), format, release.edition_date.clone().unwrap_or_else(|| "9999".into()))
+}
+
+/// The index of the matching release to tag from: [`edition`] order, but
+/// complete lengths first, and within one format the closest. Ordering by
+/// closeness first picked CDs and vinyls over the digital edition for a
+/// second or two (December 2026, see docs/music-library.md).
+fn best_index(album: &Album, releases: &[Release]) -> Option<usize> {
+    releases
+        .iter()
+        .enumerate()
+        .filter_map(|(i, r)| {
+            let fit = fit(album, r)?;
+            let (unofficial, format, date) = edition(r);
+            Some(((unofficial, fit.missing, format, fit.off, date), i))
         })
-        .count();
-    let titles = pairs().filter(|(t, m)| music::same_title(&t.title, &m.title)).count();
-    // At least 90% of each, so one track of a longer album may differ (another edit).
-    lengths * 10 >= mb.len() * 9 && titles * 10 >= mb.len() * 9
+        .min()
+        .map(|(_, i)| i)
+}
+
+fn best(album: &Album, mut releases: Vec<Release>) -> Option<Release> {
+    best_index(album, &releases).map(|i| releases.swap_remove(i))
 }
 
 /// Takes disc and track numbers, titles, track artists and credits, sort
@@ -520,14 +604,122 @@ mod tests {
         assert_eq!(pasted(&format!("https://example.com/release/{id}")), None);
     }
 
+    /// An album as YouTube Music lists it, with these titles and lengths.
+    fn album_of(title: &str, artist: &str, tracks: &[(&str, u32)]) -> Album {
+        let mut album = crate::ytm::fixture_album("ram");
+        let model = album.tracks[0].clone();
+        album.title = title.into();
+        album.artists = vec![artist.into()];
+        album.tracks = tracks
+            .iter()
+            .enumerate()
+            .map(|(i, (t, d))| music::Track { title: t.to_string(), number: i as u32 + 1, duration: Some(*d), ..model.clone() })
+            .collect();
+        album
+    }
+
+    fn browsed(name: &str) -> Vec<Release> {
+        fixture(name)["releases"].as_array().unwrap().iter().map(|r| parse_release(r).unwrap()).collect()
+    }
+
+    const THREE_DOLLAR_BILL: [(&str, u32); 13] = [
+        ("Intro", 49), ("Pollution", 233), ("Counterfeit", 309), ("Stuck", 325), ("Nobody Loves Me", 268), ("Sour", 213),
+        ("Stalemate", 375), ("Clunk", 244), ("Faith", 147), ("Stink Finger", 184), ("Indigo Flow", 144),
+        ("Leech (Demo Version)", 132), ("Everything", 987),
+    ];
+
     #[test]
-    fn group_releases() {
-        // Raphael's "Digan lo que digan": three vinyl editions and a CD, all with 12 tracks.
-        let browse = fixture("mb_release_group_browse");
-        let ids = in_group(&browse, 12);
-        assert_eq!(ids.len(), MAX_CANDIDATES);
-        assert_eq!(ids[0], "92fd4a2c-2527-3d6b-b52e-c7d3904ec94f", "the CD first");
-        assert!(in_group(&browse, 11).is_empty());
+    fn explicit_edition_not_the_edited_one() {
+        // The group has CDs with a longer "Faith" (+86 s), a clean edition 6–47 s
+        // off on five songs, and the explicit digital edition.
+        let album = album_of("Three Dollar Bill, Y'all $", "Limp Bizkit", &THREE_DOLLAR_BILL);
+        let releases = browsed("mb_browse_threedollarbill");
+        let edited = releases.iter().find(|r| r.id.starts_with("2b224ca0")).unwrap();
+        assert!(!matches(&album, edited));
+        assert_eq!(best(&album, releases).unwrap().id, "a67276ea-d10e-4f87-bc72-919ebe287e8e");
+    }
+
+    #[test]
+    fn one_length_off_and_edition_order() {
+        // Still Life: "White Cluster" is 606 s on YouTube Music and 602 s on
+        // almost every release, so 6 of 7 lengths agree.
+        let album = album_of(
+            "Still Life",
+            "Opeth",
+            &[("The Moor", 687), ("Godhead's Lament", 588), ("Benighted", 301), ("Moonlapse Vertigo", 541),
+              ("Face Of Melinda", 479), ("Serenity Painted Death", 554), ("White Cluster", 606)],
+        );
+        let releases = browsed("mb_browse_stilllife");
+        let closest = releases.iter().find(|r| r.id.starts_with("bf5ce7d2")).unwrap();
+        assert_eq!(fit(&album, closest), Some(Fit { missing: 0, off: 3 }));
+        // The digital edition wins over the closer 2017 CD.
+        let best = &releases[best_index(&album, &releases).unwrap()];
+        assert_eq!(best.id, "d1855f0b-ac89-46c6-9f92-fa27776bf0d0");
+        assert_eq!(best.formats, ["Digital Media"]);
+        // Two lengths off is too many for 7 tracks.
+        let digital = best.id.clone();
+        let mut album = album;
+        album.tracks[0].duration = Some(700);
+        assert!(!matches(&album, releases.iter().find(|r| r.id == digital).unwrap()));
+        assert!(matches(&album, closest));
+    }
+
+    #[test]
+    fn complete_lengths_first() {
+        let album = album_of("Three Dollar Bill, Y'all $", "Limp Bizkit", &THREE_DOLLAR_BILL);
+        let mut releases = browsed("mb_browse_threedollarbill");
+        let explicit = releases.iter().position(|r| r.id.starts_with("a67276ea")).unwrap();
+        // Without one length it ranks below a complete release of the same kind.
+        let mut gap = parse_release(&fixture("mb_browse_threedollarbill")["releases"][explicit]).unwrap();
+        gap.id = "gap".into();
+        gap.discs[0][0].length = None;
+        releases.insert(0, gap);
+        assert_eq!(best(&album, releases).unwrap().id, "a67276ea-d10e-4f87-bc72-919ebe287e8e");
+    }
+
+    #[test]
+    fn search_queries() {
+        let q = |title: &str| queries(title, "A").into_iter().map(|(kind, q)| format!("{kind}: {q}")).collect::<Vec<_>>();
+        assert_eq!(
+            q("Three Dollar Bill, Y'all $"),
+            [
+                r#"release: artist:"A" AND release:"Three Dollar Bill, Y'all $""#,
+                r#"release: artist:"A" AND release:"Three Dollar Bill, Y'all""#,
+                r#"release-group: artist:"A" AND "Three Dollar Bill, Y'all $""#,
+                r#"release: release:"Three Dollar Bill, Y'all $""#,
+            ]
+        );
+        assert_eq!(
+            q("Galore - The Singles 1987-1997")[..2],
+            [r#"release: artist:"A" AND release:"Galore - The Singles 1987-1997""#, r#"release: artist:"A" AND release:"Galore""#]
+        );
+        assert_eq!(q("Abbey Road (Remastered)")[1], r#"release: artist:"A" AND release:"Abbey Road""#);
+        assert_eq!(loose("Hot Hot Hot!!! $ !!!"), "Hot Hot Hot!!!");
+    }
+
+    #[test]
+    fn groups_from_searches() {
+        // The explicit and the edited editions are in one group.
+        let search = fixture("mb_search_threedollarbill");
+        assert_eq!(searched_groups(&search, 13, &["Limp Bizkit".into()]), ["37e85bb0-e792-3a19-a3ca-593e2c4c026a"]);
+        assert!(searched_groups(&search, 12, &["Limp Bizkit".into()]).is_empty());
+        assert!(searched_groups(&search, 13, &["Someone Else".into()]).is_empty());
+        let ram = searched_groups(&fixture("mb_search_ram"), 13, &["Daft Punk".into()]);
+        assert_eq!(ram[0], "aa997ea0-2936-40bd-884d-3af8a0e064dc");
+        // "No. 4" is an alias of "№4": only the group search finds it.
+        let no4 = fixture("mb_search_groups_no4");
+        assert_eq!(found_groups(&no4, &["Stone Temple Pilots".into()]), ["190299e7-9232-3719-baf0-c69f78892b4c"]);
+        assert!(found_groups(&no4, &["Someone Else".into()]).is_empty());
+    }
+
+    #[test]
+    fn edition_order() {
+        let releases = browsed("mb_browse_stilllife");
+        let mut order: Vec<&Release> = releases.iter().filter(|r| track_count(r) == 7).collect();
+        order.sort_by_key(|r| edition(r));
+        assert_eq!(order[0].formats, ["Digital Media"]);
+        assert_eq!(order[1].edition_date.as_deref(), Some("1999-10-18"), "then the earliest CD");
+        assert!(order.last().unwrap().formats.iter().all(|f| f.contains("Vinyl")));
     }
 
     #[test]
@@ -564,17 +756,6 @@ mod tests {
     #[test]
     fn quoting() {
         assert_eq!(quote(r#"A "B" \ C"#), r#"A \"B\" \\ C"#);
-    }
-
-    #[test]
-    fn candidate_order() {
-        let ram = candidates(&fixture("mb_search_ram"), 13, &["Daft Punk".into()]);
-        assert_eq!(ram.len(), MAX_CANDIDATES);
-        assert_eq!(ram[0], "5000a285-b67e-4cfc-b54b-2b98f1810d2e");
-        assert!(candidates(&fixture("mb_search_ram"), 13, &["Someone Else".into()]).is_empty());
-        let deftones = fixture("mb_search_deftones");
-        assert_eq!(candidates(&deftones, 78, &["DEFTONES".into()]), ["9d69611c-2d01-411f-9e09-225698d8ef3c"]);
-        assert!(candidates(&deftones, 77, &["Deftones".into()]).is_empty());
     }
 
     #[test]
