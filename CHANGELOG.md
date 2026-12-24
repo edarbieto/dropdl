@@ -4,7 +4,7 @@
 
 - **Instrumentals stop counting as incomplete:** a song without lyrics is marked in its file (`DROPDL_LYRICS=instrumental`), so the library check no longer lists it as "without lyrics" and **Refresh incomplete** doesn't look it up every time.
 - Songs LRCLIB calls instrumental but that do have a few lines (Korn's "Porno Creep") now get their lyrics from YouTube Music.
-- An album page YouTube Music answers in an unexpected layout is asked for again once, and when it still fails the Log names the album's folder.
+- An album or artist page YouTube Music answers in an unexpected layout is asked for again once: an artist sometimes showed only playlists (Oasis). When an album still fails, the Log names its folder.
 
 ## 0.7.1 (2026-12-23)
 

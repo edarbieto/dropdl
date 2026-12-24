@@ -154,7 +154,15 @@ impl Client {
                 Ok(album_detail(&page, &album, hit))
             }
             Kind::Artist => {
-                let detail = artist_detail(&self.browse(last)?);
+                let mut detail = artist_detail(&self.browse(last)?);
+                // Another layout, like album pages: the artist's releases were
+                // missing once, and there on the next answer (Oasis, December 2026).
+                if !has_releases(&detail) {
+                    let again = artist_detail(&self.browse(last)?);
+                    if has_releases(&again) || detail.sections.is_empty() {
+                        detail = again;
+                    }
+                }
                 if detail.sections.is_empty() {
                     return Err("YouTube Music: unexpected artist page".into());
                 }
@@ -261,7 +269,11 @@ impl Client {
 
     /// An artist with every album, single and EP.
     pub fn artist(&mut self, channel_id: &str) -> Result<Artist, String> {
-        let page = self.browse(channel_id)?;
+        let mut page = self.browse(channel_id)?;
+        // Asked again once when the releases are missing (see `detail`).
+        if parse_artist(&page).is_empty() {
+            page = self.browse(channel_id)?;
+        }
         let name = artist_name(&page);
         let mut ids = Vec::new();
         for shelf in parse_artist(&page) {
@@ -731,6 +743,11 @@ fn artist_detail(page: &Value) -> Detail {
     Detail { summary: String::new(), sections: found, top: None }
 }
 
+/// Whether an opened artist shows albums or singles.
+fn has_releases(detail: &Detail) -> bool {
+    detail.sections.iter().any(|s| matches!(s.title.as_str(), "Albums" | "Singles & EPs"))
+}
+
 fn shelf_hit(kind: Kind, title: &str, url: String) -> Hit {
     Hit { kind, title: title.into(), subtitle: String::new(), artist: String::new(), seconds: None, album: None, explicit: false, thumb: None, url }
 }
@@ -1094,6 +1111,11 @@ mod tests {
         assert!(more.url.contains("/browse/MPAD") && more.url.contains("?params="));
         let lists = &detail.sections[3];
         assert!(lists.hits.iter().all(|h| h.kind == Kind::Playlist && h.url.contains("playlist?list=")));
+        assert!(has_releases(&detail));
+        // Only playlists: the page is asked for again.
+        let mut playlists = detail;
+        playlists.sections.drain(..3);
+        assert!(!has_releases(&playlists));
     }
 
     #[test]
