@@ -126,8 +126,16 @@ impl Client {
     }
 
     fn album_page(&mut self, browse_id: &str) -> Result<(Value, Album), String> {
-        let page = self.browse(browse_id)?;
-        let mut album = parse_album(&page, browse_id)?;
+        let mut page = self.browse(browse_id)?;
+        // Now and then YouTube Music answers with a page in another layout
+        // (Opiate², December 2026); the next answer was the usual one.
+        let mut album = match parse_album(&page, browse_id) {
+            Ok(album) => album,
+            Err(_) => {
+                page = self.browse(browse_id)?;
+                parse_album(&page, browse_id)?
+            }
+        };
         if album.tracks.iter().any(|t| t.video_id.is_none())
             && let Some(list) = album_playlist(&page)
         {

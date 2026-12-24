@@ -649,6 +649,7 @@ fn add_candidates(list: &mut Vec<Hit>, hits: &[Hit]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::lyrics::Lyrics;
 
     fn hit(title: &str, artists: &str, seconds: u32) -> Hit {
         Hit {
@@ -981,7 +982,7 @@ mod tests {
 
         // A file dropdl tagged is known by its own tags.
         let album = crate::ytm::fixture_album("ram");
-        tags::write(&named, &album, &album.tracks[0], None, None, Some("140")).unwrap();
+        tags::write(&named, &album, &album.tracks[0], None, &Lyrics::NotFound, Some("140")).unwrap();
         let s = read(&named);
         assert_eq!((s.own_id, s.own_format.as_deref()), (album.tracks[0].video_id.clone(), Some("140")));
         assert_eq!(s.title, "Give Life Back to Music");

@@ -14,13 +14,18 @@ use lofty::prelude::*;
 use lofty::probe::Probe;
 use lofty::tag::{ItemValue, Tag, TagItem, TagType};
 
+use crate::lyrics::Lyrics;
 use crate::music::{Album, Track};
 use crate::replaygain::Loudness;
 
 /// dropdl's own tags (ID3 `TXXX`, MP4 `----:com.apple.iTunes:…`): the
-/// YouTube Music id of the song, and yt-dlp's format id of its audio.
+/// YouTube Music id of the song, yt-dlp's format id of its audio, and
+/// `instrumental` for a song without lyrics (`lyrics::Lyrics::Instrumental`).
+/// Later versions read these names: never rename them.
 pub const SOURCE_ID: &str = "DROPDL_ID";
 pub const SOURCE_FORMAT: &str = "DROPDL_FORMAT";
+pub const LYRICS: &str = "DROPDL_LYRICS";
+pub const INSTRUMENTAL: &str = "instrumental";
 /// `DROPDL_FORMAT` of audio that came from a file, not from a download.
 pub const FROM_FILE: &str = "file";
 /// The namespace of iTunes-style MP4 tags, which players and taggers read.
@@ -57,7 +62,7 @@ pub fn write_cover_file(dir: &Path, cover: &[u8]) -> Result<(), String> {
 /// Replaces the file's tags with the album and track data, the cover, the
 /// lyrics and dropdl's own tags (`format`: yt-dlp's format id, or `file`
 /// for audio that came from a file). Other tag types are removed.
-pub fn write(path: &Path, album: &Album, track: &Track, cover: Option<&[u8]>, lyrics: Option<&str>, format: Option<&str>) -> Result<(), String> {
+pub fn write(path: &Path, album: &Album, track: &Track, cover: Option<&[u8]>, lyrics: &Lyrics, format: Option<&str>) -> Result<(), String> {
     let err = |e: &dyn std::fmt::Display| format!("{}: {e}", path.display());
     // Tagged in memory: lofty 0.25 panics when an MP4 write fails halfway
     // (and the release build aborts on panics), so no I/O happens inside it.
@@ -65,7 +70,11 @@ pub fn write(path: &Path, album: &Album, track: &Track, cover: Option<&[u8]>, ly
     let file = Probe::new(&mut data).guess_file_type().map_err(|e| err(&e))?.read().map_err(|e| err(&e))?;
     data.rewind().map_err(|e| err(&e))?;
     // Saving replaces the whole tag of that type, including what yt-dlp wrote.
-    let mut tag = build(file.primary_tag_type(), album, track, cover, lyrics);
+    let text = match lyrics {
+        Lyrics::Text(text) => Some(text.as_str()),
+        _ => None,
+    };
+    let mut tag = build(file.primary_tag_type(), album, track, cover, text);
     // The audio doesn't change, so its measured loudness stays.
     if let Some(old) = file.primary_tag() {
         for key in GAIN_KEYS {
@@ -75,7 +84,8 @@ pub fn write(path: &Path, album: &Album, track: &Track, cover: Option<&[u8]>, ly
         }
     }
     // lofty's generic tag has no custom keys: add them to the format's own tag.
-    let own = [(SOURCE_ID, track.video_id.as_deref()), (SOURCE_FORMAT, format)];
+    let instrumental = (*lyrics == Lyrics::Instrumental).then_some(INSTRUMENTAL);
+    let own = [(SOURCE_ID, track.video_id.as_deref()), (SOURCE_FORMAT, format), (LYRICS, instrumental)];
     let own = own.into_iter().filter_map(|(key, value)| Some((key, value?.to_string())));
     let options = WriteOptions::default();
     match tag.tag_type() {
@@ -274,6 +284,8 @@ pub struct Old {
     pub cover: Option<Vec<u8>>,
     /// The MusicBrainz release it was tagged from.
     pub musicbrainz: Option<String>,
+    /// Marked as a song without lyrics (`DROPDL_LYRICS`).
+    pub instrumental: bool,
 }
 
 /// The values of `Old` in a file's tags; empty for unreadable files.
@@ -286,35 +298,48 @@ pub fn read_old(path: &Path) -> Old {
         lyrics: text(ItemKey::UnsyncLyrics).or_else(|| text(ItemKey::Lyrics)),
         cover: tag.pictures().first().map(|p| p.data().to_vec()),
         musicbrainz: text(ItemKey::MusicBrainzReleaseId),
+        instrumental: instrumental(path),
     }
 }
 
 /// dropdl's own tags (id, format), read from the format's own tag; none for
 /// other formats or unreadable files.
 pub fn read_own(path: &Path) -> (Option<String>, Option<String>) {
-    let Ok(mut f) = std::fs::File::open(path) else { return (None, None) };
+    let [id, format] = own(path, [SOURCE_ID, SOURCE_FORMAT]);
+    (id, format)
+}
+
+/// Whether the file is marked as a song without lyrics.
+pub fn instrumental(path: &Path) -> bool {
+    let [lyrics] = own(path, [LYRICS]);
+    lyrics.as_deref() == Some(INSTRUMENTAL)
+}
+
+/// These own tags of a file, from the format's own tag.
+fn own<const N: usize>(path: &Path, keys: [&str; N]) -> [Option<String>; N] {
+    let none = || std::array::from_fn(|_| None);
+    let Ok(mut f) = std::fs::File::open(path) else { return none() };
     let options = ParseOptions::new();
     match path.extension().and_then(|e| e.to_str()).map(str::to_ascii_lowercase).as_deref() {
         Some("m4a") => {
             let Some(ilst) = lofty::mp4::Mp4File::read_from(&mut f, options).ok().and_then(|file| file.ilst().cloned()) else {
-                return (None, None);
+                return none();
             };
-            let get = |key: &str| {
+            keys.map(|key| {
                 let ident = AtomIdent::Freeform { mean: Cow::Borrowed(MP4_MEAN), name: Cow::Borrowed(key) };
                 ilst.get(&ident)?.data().find_map(|d| match d {
                     AtomData::UTF8(s) => Some(s.clone()),
                     _ => None,
                 })
-            };
-            (get(SOURCE_ID), get(SOURCE_FORMAT))
+            })
         }
         Some("mp3") => {
             let Some(id3) = lofty::mpeg::MpegFile::read_from(&mut f, options).ok().and_then(|file| file.id3v2().cloned()) else {
-                return (None, None);
+                return none();
             };
-            (id3.get_user_text(SOURCE_ID).map(str::to_string), id3.get_user_text(SOURCE_FORMAT).map(str::to_string))
+            keys.map(|key| id3.get_user_text(key).map(str::to_string))
         }
-        _ => (None, None),
+        _ => none(),
     }
 }
 
@@ -390,7 +415,7 @@ pub fn missing(path: &Path) -> Vec<Field> {
             // Always written since v0.7 (MusicBrainz, else YouTube Music): older files lack it.
             Field::ReleaseType => !has(ItemKey::MusicBrainzReleaseType),
             Field::Cover => tag.pictures().is_empty(),
-            Field::Lyrics => !has(ItemKey::UnsyncLyrics) && !has(ItemKey::Lyrics),
+            Field::Lyrics => !has(ItemKey::UnsyncLyrics) && !has(ItemKey::Lyrics) && !instrumental(path),
             Field::ReplayGain => !has(ItemKey::ReplayGainTrackGain) || !has(ItemKey::ReplayGainAlbumGain),
         })
         .collect()
@@ -421,7 +446,7 @@ mod tests {
             let path = audio(&format!("old-{ext}"), ext);
             assert!(read_old(&path).musicbrainz.is_none());
             let album = matched("ram");
-            write(&path, &album, &album.tracks[0], Some(&COVER), Some("[00:01.00] La"), Some("140")).unwrap();
+            write(&path, &album, &album.tracks[0], Some(&COVER), &Lyrics::Text("[00:01.00] La".into()), Some("140")).unwrap();
             let old = read_old(&path);
             assert_eq!((old.genres.first(), old.lyrics.as_deref()), (album.genre.as_ref(), Some("[00:01.00] La")), "{ext}");
             assert_eq!((old.cover.as_deref(), old.musicbrainz.is_some()), (Some(&COVER[..]), true), "{ext}");
@@ -438,16 +463,37 @@ mod tests {
             album.more_genres.clear();
             // Files tagged before the release type existed.
             let types = std::mem::take(&mut album.release_types);
-            write(&path, &album, &album.tracks[0], None, None, Some("140")).unwrap();
+            write(&path, &album, &album.tracks[0], None, &Lyrics::NotFound, Some("140")).unwrap();
             assert_eq!(missing(&path), [Field::Genre, Field::ReleaseType, Field::Cover, Field::Lyrics, Field::ReplayGain], "{ext}");
             album.release_types = types;
             album.genre = Some("Electronic".into());
-            write(&path, &album, &album.tracks[0], Some(&COVER), Some("La"), Some("140")).unwrap();
+            write(&path, &album, &album.tracks[0], Some(&COVER), &Lyrics::Text("La".into()), Some("140")).unwrap();
             assert_eq!(missing(&path), [Field::ReplayGain], "{ext}");
             write_gain(&path, LOUD, LOUD).unwrap();
             assert!(missing(&path).is_empty(), "{ext}");
         }
         assert_eq!(missing(Path::new("/no/such/file.m4a")), Field::ALL);
+    }
+
+    #[test]
+    fn instrumental_mark() {
+        for ext in ["m4a", "mp3"] {
+            let path = audio(&format!("instrumental-{ext}"), ext);
+            let album = matched("ram");
+            write(&path, &album, &album.tracks[0], Some(&COVER), &Lyrics::Instrumental, Some("140")).unwrap();
+            write_gain(&path, LOUD, LOUD).unwrap();
+            // A song without lyrics is complete, and keeps its other own tags.
+            assert!(instrumental(&path), "{ext}");
+            assert!(read_old(&path).instrumental, "{ext}");
+            assert!(missing(&path).is_empty(), "{ext}");
+            assert_eq!(read_own(&path), (album.tracks[0].video_id.clone(), Some("140".into())), "{ext}");
+            // Lyrics found later replace the mark.
+            write(&path, &album, &album.tracks[0], Some(&COVER), &Lyrics::Text("La".into()), Some("140")).unwrap();
+            assert!(!instrumental(&path), "{ext}");
+            write(&path, &album, &album.tracks[0], Some(&COVER), &Lyrics::NotFound, Some("140")).unwrap();
+            assert_eq!(missing(&path), [Field::Lyrics], "{ext}");
+        }
+        assert!(!instrumental(Path::new("/no/such/file.m4a")));
     }
 
     const LOUD: Loudness = Loudness { lufs: -12.1, peak: 1.109175 };
@@ -460,7 +506,7 @@ mod tests {
             let path = audio(&format!("gain-{ext}"), ext);
             let none = read_gain(&path).unwrap();
             assert!(none.track.is_none() && none.album.is_none() && none.seconds >= 0.9, "{ext}: {none:?}");
-            write(&path, &album, &album.tracks[0], Some(&COVER), None, Some("140")).unwrap();
+            write(&path, &album, &album.tracks[0], Some(&COVER), &Lyrics::NotFound, Some("140")).unwrap();
             // Twice: the second replaces the first.
             write_gain(&path, quieter, quieter).unwrap();
             write_gain(&path, LOUD, quieter).unwrap();
@@ -478,7 +524,7 @@ mod tests {
             assert_eq!(gain.track.map(Loudness::tags), Some(LOUD.tags()), "{ext}");
             assert_eq!(gain.album_title.as_deref(), Some(album.title.as_str()), "{ext}");
             // New tags keep the measured loudness: the audio didn't change.
-            write(&path, &album, &album.tracks[1], None, None, Some("140")).unwrap();
+            write(&path, &album, &album.tracks[1], None, &Lyrics::NotFound, Some("140")).unwrap();
             let again = read_gain(&path).unwrap();
             assert_eq!((again.track.map(Loudness::tags), again.album.map(Loudness::tags)), (Some(LOUD.tags()), Some(quieter.tags())), "{ext}");
             assert_eq!(strings(&read(&path), ItemKey::ReplayGainTrackGain), ["-5.90 dB"], "{ext}");
@@ -528,8 +574,8 @@ mod tests {
         for ext in ["m4a", "mp3"] {
             let path = audio(&format!("full-{ext}"), ext);
             // A second write replaces the first one.
-            write(&path, &album, track, None, None, Some("140")).unwrap();
-            write(&path, &album, track, Some(&COVER), Some("[00:01.00]Like the legend of the phoenix"), Some("141")).unwrap();
+            write(&path, &album, track, None, &Lyrics::NotFound, Some("140")).unwrap();
+            write(&path, &album, track, Some(&COVER), &Lyrics::Text("[00:01.00]Like the legend of the phoenix".into()), Some("141")).unwrap();
             let tag = read(&path);
             assert_eq!(strings(&tag, ItemKey::TrackTitle), ["Get Lucky"], "{ext}");
             assert_eq!(strings(&tag, ItemKey::TrackArtist), ["Daft Punk feat. Pharrell Williams"], "{ext}");
@@ -576,7 +622,7 @@ mod tests {
         let album = ytm::fixture_album("ram");
         for ext in ["m4a", "mp3"] {
             let path = audio(&format!("plain-{ext}"), ext);
-            write(&path, &album, &album.tracks[0], None, None, None).unwrap();
+            write(&path, &album, &album.tracks[0], None, &Lyrics::NotFound, None).unwrap();
             let tag = read(&path);
             assert_eq!(tag.get_string(ItemKey::RecordingDate), Some("2013"), "{ext}");
             assert!(tag.get_string(ItemKey::Genre).is_none());
@@ -598,10 +644,10 @@ mod tests {
         let track = Track { explicit: true, ..album.tracks[0].clone() };
         for ext in ["m4a", "mp3"] {
             let path = audio(&format!("explicit-{ext}"), ext);
-            write(&path, &album, &track, None, None, None).unwrap();
+            write(&path, &album, &track, None, &Lyrics::NotFound, None).unwrap();
             assert_eq!(read(&path).get_string(ItemKey::ParentalAdvisory), Some("1"), "{ext}");
             // A clean version loses the mark.
-            write(&path, &album, &album.tracks[0], None, None, None).unwrap();
+            write(&path, &album, &album.tracks[0], None, &Lyrics::NotFound, None).unwrap();
             assert!(read(&path).get_string(ItemKey::ParentalAdvisory).is_none(), "{ext}");
         }
     }
@@ -619,7 +665,7 @@ mod tests {
         assert!(lofty::read_from_path(&path).unwrap().tag(TagType::Id3v1).is_some());
 
         let album = ytm::fixture_album("ram");
-        write(&path, &album, &album.tracks[0], None, None, Some("file")).unwrap();
+        write(&path, &album, &album.tracks[0], None, &Lyrics::NotFound, Some("file")).unwrap();
         let file = lofty::read_from_path(&path).unwrap();
         assert_eq!(file.tags().iter().map(Tag::tag_type).collect::<Vec<_>>(), [TagType::Id3v2]);
         assert_eq!(read(&path).title().as_deref(), Some("Give Life Back to Music"));
@@ -630,7 +676,7 @@ mod tests {
     fn multi_disc_numbers() {
         let album = matched("deftones");
         let path = audio("discs", "m4a");
-        write(&path, &album, &album.tracks[11], None, None, None).unwrap();
+        write(&path, &album, &album.tracks[11], None, &Lyrics::NotFound, None).unwrap();
         let tag = read(&path);
         // "My Own Summer (Shove It)" opens disc 2 of 7, which has 10 tracks.
         assert_eq!((tag.track(), tag.track_total(), tag.disk(), tag.disk_total()), (Some(1), Some(10), Some(2), Some(7)));
@@ -642,7 +688,7 @@ mod tests {
         let track = &album.tracks[0];
         for ext in ["m4a", "mp3"] {
             let path = audio(&format!("various-{ext}"), ext);
-            write(&path, &album, track, None, None, None).unwrap();
+            write(&path, &album, track, None, &Lyrics::NotFound, None).unwrap();
             let tag = read(&path);
             assert!(tag.get_string(ItemKey::FlagCompilation).is_some(), "{ext}");
             assert_eq!(tag.get_string(ItemKey::AlbumArtist), Some("Various Artists"));
@@ -656,7 +702,7 @@ mod tests {
         let path = audio("not-audio", "m4a");
         std::fs::write(&path, b"not audio").unwrap();
         let album = ytm::fixture_album("ram");
-        assert!(write(&path, &album, &album.tracks[0], None, None, None).is_err());
+        assert!(write(&path, &album, &album.tracks[0], None, &Lyrics::NotFound, None).is_err());
         assert_eq!(std::fs::read(&path).unwrap(), b"not audio");
         assert!(!path.with_extension("tagging").exists());
     }
