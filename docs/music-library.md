@@ -56,7 +56,7 @@ The same fields for every format, written by dropdl after yt-dlp downloads the a
 | Explicit | per track, from YouTube Music's "Explicit" badge: MP4 `rtng` = 1, ID3 `TXXX:ITUNESADVISORY` = 1. Nothing otherwise (YouTube Music doesn't mark clean versions) |
 | Cover | embedded, square JPEG ~1200 px |
 | Lyrics | embedded (see below) |
-| `DROPDL_ID`, `DROPDL_FORMAT` | dropdl's own tags (ID3 `TXXX`, MP4 `----:com.apple.iTunes:…`): the YouTube Music id of the song, and yt-dlp's format id of the source audio (`140`: AAC 128 kbps; `141`: AAC 256 kbps, YouTube Premium only), also for MP3s converted from it. They mark files dropdl downloaded and allow upgrading them later. Playlist items without an album (tagged by yt-dlp, see Collections) don't have them. Kept in the file rather than in a database, which would go stale when files are moved or synced elsewhere |
+| `DROPDL_ID`, `DROPDL_FORMAT`, `DROPDL_LYRICS` | dropdl's own tags (ID3 `TXXX`, MP4 `----:com.apple.iTunes:…`): the YouTube Music id of the song, yt-dlp's format id of the source audio (`140`: AAC 128 kbps; `141`: AAC 256 kbps, YouTube Premium only), also for MP3s converted from it, and `instrumental` for songs without lyrics (see Lyrics sources). They mark files dropdl downloaded and allow upgrading them later. Playlist items without an album (tagged by yt-dlp, see Collections) don't have them. Kept in the file rather than in a database, which would go stale when files are moved or synced elsewhere |
 
 Why dropdl writes the tags itself: yt-dlp's YouTube Music metadata is incomplete. The album artist is often missing, several artists come as one "A, B" string and track numbers come from the playlist index. dropdl reads the album page from YouTube Music's internal API (the one the web client uses): album artist, year, track list with numbers, and the high-resolution cover.
 
@@ -91,10 +91,10 @@ From a match dropdl takes the disc numbers and totals, the original release date
 - **Lyrics:** embedded as text (ID3 `USLT`, MP4 `©lyr`). When synced lyrics are found, the LRC text with timestamps is stored there. Most players and servers read timestamps from this field. Some show them as text (iPods), so **Synced lyrics** can be turned off: then the record's plain lyrics are used, or, when a record has only synced lyrics, those without their timestamps (line and word timestamps removed, LRC metadata lines such as `[ar: …]` dropped). Separate `.lrc` files are not written by default: they get lost when files are moved, and they duplicate the data.
 
 Lyrics sources, in order (`src/lyrics.rs`):
-1. [LRCLIB](https://lrclib.net) exact lookup (`/api/get`): open API, no key, matched by artist, title, album and duration. Synced LRC when available, else its plain lyrics. A track marked instrumental gets no lyrics, and the search stops there.
+1. [LRCLIB](https://lrclib.net) exact lookup (`/api/get`): open API, no key, matched by artist, title, album and duration. Synced LRC when available, else its plain lyrics. A track marked instrumental skips the search and goes to YouTube Music: LRCLIB marks some songs with a few lines as instrumental (Korn's "Porno Creep", December 2026).
 2. LRCLIB search (`/api/search`, title and artist) when the lookup returns 404 or a record without lyrics: only results within ±2 s of the track's length count (the same title can be another version), synced first.
 3. YouTube Music's own lyrics (plain text only with the web client; `\r\n` line breaks become `\n`, the "Source: …" footer is dropped).
-4. None.
+4. None. When LRCLIB said instrumental and YouTube Music has no lyrics either, the file gets `DROPDL_LYRICS=instrumental`: the library check counts it as complete, so a **Refresh incomplete** doesn't look it up again. Lyrics found later replace the mark, and a refresh that finds nothing keeps it.
 
 Lyrics are looked up only for tracks that are downloaded: existing files that are skipped don't get lyrics afterwards.
 
@@ -171,7 +171,7 @@ The text box searches YouTube Music when its text isn't a link (`job::parse_url`
 
 The check counts title, artist, album artist, album, track number, year, genre, release type, cover, lyrics and ReplayGain (`tags::Field`). Tags that are often missing for a good reason (explicit, label and catalog number, the MusicBrainz dates and IDs, which need a match) aren't counted, or many songs would stay incomplete for good. The release type is: dropdl always writes it, so only files from before v0.7 lack it.
 
-Every check starts from scratch: songs a refresh couldn't complete are offered again, so a refresh that skipped albums while MusicBrainz was busy, or ran before LRCLIB had the lyrics, is simply repeated. Some songs never get everything (instrumentals have no lyrics, some albums have no genre on MusicBrainz) and stay in the list.
+Every check starts from scratch: songs a refresh couldn't complete are offered again, so a refresh that skipped albums while MusicBrainz was busy, or ran before LRCLIB had the lyrics, is simply repeated. Some songs never get everything (some albums have no genre on MusicBrainz) and stay in the list. Instrumentals don't: their `DROPDL_LYRICS=instrumental` counts as lyrics.
 
 A finished refresh never just says "skipped": its row says what it did with every file, by outcome (`check::tally`): "✔ Refresh metadata — 228 refreshed, 8 kept: MusicBrainz was busy, 3 kept: not found on YouTube Music, 1 failed" (also "without a MusicBrainz match"). Clicking it, or **Details** on a failed or cancelled refresh, opens a dialog with the files of each outcome, problems first and refreshed ones closed, each a link to the file, and the refresh's own lines of the Log; **Copy** copies both. The counts are kept in the list (`history.json`); the files and the Log lines only until dropdl closes.
 

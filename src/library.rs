@@ -11,6 +11,7 @@ use std::sync::{Arc, Mutex};
 use crate::check::Outcome;
 use crate::job::{self, AudioFormat, Event, Mode, Request, Tools};
 use crate::music::{self, Album, Link, Track};
+use crate::lyrics::Lyrics;
 use crate::{lyrics, musicbrainz, rebuild, replaygain, tags, ytm};
 
 /// Longest file or folder name in bytes, to stay within Windows path limits.
@@ -648,7 +649,8 @@ pub fn run_refresh(
                 continue;
             }
             Err(e) => {
-                on_event(Event::Log(e));
+                let dir = found[indexes[0]].0.parent().unwrap_or(Path::new(""));
+                on_event(Event::Log(format!("{e}: {}", dir.display())));
                 indexes.iter().for_each(|&i| on_event(Event::Outcome(found[i].0.clone(), Outcome::Failed)));
                 failed += indexes.len() as u32;
                 continue;
@@ -1048,21 +1050,22 @@ fn tag(
         tags::fetch_cover(url).map_err(|e| on_event(Event::Log(e))).ok()
     });
     let Some(old) = old else {
-        return tags::write(file, album, track, cover.as_deref(), lyrics.as_deref(), format);
+        return tags::write(file, album, track, cover.as_deref(), &lyrics, format);
     };
     let (album, lyrics, cover) = keep_old(album, lyrics, cover.as_deref(), old, synced_lyrics);
-    tags::write(file, &album, track, cover, lyrics.as_deref(), format)
+    tags::write(file, &album, track, cover, &lyrics, format)
 }
 
 /// New values win; a genre, lyrics or cover the new lookup lacks is kept from
-/// the file. Kept synced lyrics lose their timestamps when synced lyrics are off.
+/// the file, and so is its instrumental mark. Kept synced lyrics lose their
+/// timestamps when synced lyrics are off.
 fn keep_old<'a>(
     album: &Album,
-    lyrics: Option<String>,
+    lyrics: Lyrics,
     cover: Option<&'a [u8]>,
     old: &'a tags::Old,
     synced_lyrics: bool,
-) -> (Album, Option<String>, Option<&'a [u8]>) {
+) -> (Album, Lyrics, Option<&'a [u8]>) {
     let mut album = album.clone();
     if album.genre.is_none() {
         album.genre = old.genres.first().cloned();
@@ -1072,7 +1075,15 @@ fn keep_old<'a>(
         let text = old.lyrics.clone()?;
         Some(if synced_lyrics { text } else { lyrics::strip_timestamps(&text) }).filter(|t| !t.trim().is_empty())
     };
-    (album, lyrics.or_else(old_lyrics), cover.or(old.cover.as_deref()))
+    let lyrics = match lyrics {
+        Lyrics::Text(text) => Lyrics::Text(text),
+        lacking => match old_lyrics() {
+            Some(text) => Lyrics::Text(text),
+            None if old.instrumental => Lyrics::Instrumental,
+            None => lacking,
+        },
+    };
+    (album, lyrics, cover.or(old.cover.as_deref()))
 }
 
 /// Measures the loudness of the songs in these folders that lack it, and
@@ -1175,7 +1186,7 @@ mod tests {
         std::fs::copy(format!("{}/tests/fixtures/audio/silence.m4a", env!("CARGO_MANIFEST_DIR")), &path).unwrap();
         let mut album = fixture_album("ram");
         musicbrainz::apply(&mut album, &musicbrainz::parse_release(&fixture("mb_release_ram")).unwrap());
-        tags::write(&path, &album, &album.tracks[0], Some(&[0xFF, 0xD8, 0xFF, 0xE0]), Some("La"), Some("140")).unwrap();
+        tags::write(&path, &album, &album.tracks[0], Some(&[0xFF, 0xD8, 0xFF, 0xE0]), &Lyrics::Text("La".into()), Some("140")).unwrap();
         let loud = replaygain::Loudness { lufs: -12.0, peak: 1.0 };
         tags::write_gain(&path, loud, loud).unwrap();
         assert!(tags::missing(&path).is_empty());
@@ -1271,15 +1282,24 @@ mod tests {
             lyrics: Some("[00:01.00] La\n[00:02.00] Lo".into()),
             cover: Some(vec![1, 2]),
             musicbrainz: None,
+            instrumental: false,
         };
-        let (a, lyrics, cover) = keep_old(&album, None, None, &old, true);
-        assert_eq!((a.genre.as_deref(), lyrics.as_deref(), cover), (Some("Disco"), old.lyrics.as_deref(), Some(&[1u8, 2][..])));
+        let text = |t: &str| Lyrics::Text(t.into());
+        let (a, lyrics, cover) = keep_old(&album, Lyrics::NotFound, None, &old, true);
+        assert_eq!((a.genre.as_deref(), lyrics, cover), (Some("Disco"), text("[00:01.00] La\n[00:02.00] Lo"), Some(&[1u8, 2][..])));
         // Synced lyrics off: kept lyrics lose their timestamps.
-        assert_eq!(keep_old(&album, None, None, &old, false).1.as_deref(), Some("La\nLo"));
+        assert_eq!(keep_old(&album, Lyrics::NotFound, None, &old, false).1, text("La\nLo"));
+        // Lyrics found earlier stay when the song now looks instrumental.
+        assert_eq!(keep_old(&album, Lyrics::Instrumental, None, &old, true).1, text("[00:01.00] La\n[00:02.00] Lo"));
         // New values win.
         album.genre = Some("Electronic".into());
-        let (a, lyrics, cover) = keep_old(&album, Some("New".into()), Some(&[3]), &old, true);
-        assert_eq!((a.genre.as_deref(), lyrics.as_deref(), cover), (Some("Electronic"), Some("New"), Some(&[3u8][..])));
+        let (a, lyrics, cover) = keep_old(&album, text("New"), Some(&[3]), &old, true);
+        assert_eq!((a.genre.as_deref(), lyrics, cover), (Some("Electronic"), text("New"), Some(&[3u8][..])));
+        // The instrumental mark stays while the lookup finds nothing, and goes when it finds lyrics.
+        let marked = tags::Old { instrumental: true, ..Default::default() };
+        assert_eq!(keep_old(&album, Lyrics::NotFound, None, &marked, true).1, Lyrics::Instrumental);
+        assert_eq!(keep_old(&album, text("New"), None, &marked, true).1, text("New"));
+        assert_eq!(keep_old(&album, Lyrics::NotFound, None, &tags::Old::default(), true).1, Lyrics::NotFound);
     }
 
     #[test]
@@ -1568,7 +1588,7 @@ mod e2e {
         album.genre = None;
         let mut track = album.tracks[0].clone();
         track.video_id = None;
-        tags::write(&path, &album, &track, None, None, None).unwrap();
+        tags::write(&path, &album, &track, None, &Lyrics::NotFound, None).unwrap();
         let old_dir = root.join("Daft Punk/Old");
         std::fs::create_dir_all(&old_dir).unwrap();
         let old = old_dir.join("1 - Give Life Back to Music.m4a");
@@ -1603,7 +1623,7 @@ mod e2e {
 
         // Pasted links: an album finds the file by its title (no DROPDL_ID),
         // and a MusicBrainz release group picks its release.
-        tags::write(&path, &album, &track, None, None, None).unwrap();
+        tags::write(&path, &album, &track, None, &Lyrics::NotFound, None).unwrap();
         assert_eq!(tags::read_own(&path), (None, None));
         let pasted = |link: &str| {
             let mut done = Vec::new();
@@ -1618,7 +1638,7 @@ mod e2e {
         assert_eq!(pasted("https://music.youtube.com/browse/MPREb_K8qWMWVqXGi"), std::slice::from_ref(&path));
         assert_eq!(tags::read_own(&path).0.as_deref(), Some("zKSsP2084nU"));
         // Without DROPDL_ID, a MusicBrainz link finds its album on YouTube Music.
-        tags::write(&path, &album, &track, None, None, None).unwrap();
+        tags::write(&path, &album, &track, None, &Lyrics::NotFound, None).unwrap();
         let group = "https://musicbrainz.org/release-group/aa997ea0-2936-40bd-884d-3af8a0e064dc";
         assert_eq!(pasted(group), std::slice::from_ref(&path));
         assert_eq!(tags::read_own(&path).0.as_deref(), Some("zKSsP2084nU"));

@@ -135,41 +135,55 @@ fn lrclib(album: &Album, track: &Track, artist: &str, synced: bool) -> Result<Re
     Ok(results.map_or(Record::Empty, |r| best_match(&r, duration, synced)))
 }
 
+/// The lyrics found for a track.
+#[derive(Debug, PartialEq)]
+pub enum Lyrics {
+    Text(String),
+    /// A song without words: LRCLIB says so and YouTube Music has none.
+    Instrumental,
+    NotFound,
+}
+
 /// The lyrics to embed in a track: synced LRC text when LRCLIB has it and
 /// `synced` asks for it, else plain text from LRCLIB or YouTube Music.
 /// Problems are logged, never fatal.
-pub fn find(album: &Album, track: &Track, synced: bool, log: &mut impl FnMut(String)) -> Option<String> {
+pub fn find(album: &Album, track: &Track, synced: bool, log: &mut impl FnMut(String)) -> Lyrics {
     let artist = track.artists.first().or(album.artists.first()).map_or("", String::as_str);
+    let mut instrumental = false;
     match lrclib(album, track, artist, synced) {
         Ok(Record::Synced(lrc)) => {
             log(format!("lyrics: synced (LRCLIB): {}", track.title));
-            return Some(lrc);
+            return Lyrics::Text(lrc);
         }
         Ok(Record::Plain(text)) => {
             log(format!("lyrics: plain (LRCLIB): {}", track.title));
-            return Some(text);
+            return Lyrics::Text(text);
         }
-        Ok(Record::Instrumental) => {
-            log(format!("lyrics: instrumental (LRCLIB): {}", track.title));
-            return None;
-        }
+        // LRCLIB calls some songs with few words instrumental (Korn's "Porno
+        // Creep", December 2026): YouTube Music may have their lyrics.
+        Ok(Record::Instrumental) => instrumental = true,
         Ok(Record::Empty) => {}
         Err(e) => log(e),
     }
-    let video_id = track.video_id.as_deref()?;
-    match ytm::Client::new().lyrics(video_id) {
-        Ok(Some(text)) => {
-            log(format!("lyrics: plain (YouTube Music): {}", track.title));
-            Some(text)
-        }
-        Ok(None) => {
+    let found = match track.video_id.as_deref() {
+        Some(id) => ytm::Client::new().lyrics(id),
+        None => Ok(None),
+    };
+    let text = found.unwrap_or_else(|e| {
+        log(e);
+        None
+    });
+    if let Some(text) = text {
+        log(format!("lyrics: plain (YouTube Music): {}", track.title));
+        Lyrics::Text(text)
+    } else if instrumental {
+        log(format!("lyrics: instrumental (LRCLIB): {}", track.title));
+        Lyrics::Instrumental
+    } else {
+        if track.video_id.is_some() {
             log(format!("lyrics: none found: {}", track.title));
-            None
         }
-        Err(e) => {
-            log(e);
-            None
-        }
+        Lyrics::NotFound
     }
 }
 
@@ -266,19 +280,22 @@ mod tests {
         };
         // Exact LRCLIB match with synced lyrics.
         let lies = find(&album("Confidence", "Downface"), &track("Lies", "Downface", 233, "0szwP1wUs28"), true, &mut log);
-        assert!(lies.is_some_and(|l| l.starts_with('[')));
+        assert!(matches!(lies, Lyrics::Text(l) if l.starts_with('[')));
         // Without timestamps.
         let lies = find(&album("Confidence", "Downface"), &track("Lies", "Downface", 233, "0szwP1wUs28"), false, &mut log);
-        assert!(lies.is_some_and(|l| !l.contains('[')));
+        assert!(matches!(lies, Lyrics::Text(l) if !l.contains('[')));
         // The album name differs on LRCLIB ("Worship and Tribute"): found by the search.
         let wt = album("Worship And Tribute (U.S. Version)", "Glassjaw");
-        assert!(find(&wt, &track("Cosmopolitan Bloodloss", "Glassjaw", 190, "x"), true, &mut log).is_some());
+        assert!(matches!(find(&wt, &track("Cosmopolitan Bloodloss", "Glassjaw", 190, "x"), true, &mut log), Lyrics::Text(_)));
         // An instrumental gets no lyrics.
         let ram = album("Random Access Memories", "Daft Punk");
-        assert!(find(&ram, &track("Motherboard", "Daft Punk", 342, "x"), true, &mut log).is_none());
+        assert_eq!(find(&ram, &track("Motherboard", "Daft Punk", 342, "x"), true, &mut log), Lyrics::Instrumental);
+        // Instrumental on LRCLIB, but YouTube Music has its few lines.
+        let peachy = album("Life Is Peachy", "Korn");
+        assert!(matches!(find(&peachy, &track("Porno Creep", "Korn", 121, "KEyxr6skDZU"), true, &mut log), Lyrics::Text(_)));
         // Not on LRCLIB at all: YouTube Music's plain lyrics.
         let none = track("Give Life Back to Music zzz", "Daft Punk", 275, "zKSsP2084nU");
-        assert!(find(&ram, &none, true, &mut log).is_some());
+        assert!(matches!(find(&ram, &none, true, &mut log), Lyrics::Text(_)));
         assert!(lines.last().unwrap().contains("YouTube Music"));
     }
 }
